@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MediGuard.Application;
 using MediGuard.Detection;
 using MediGuard.Infrastructure;
@@ -13,9 +14,10 @@ builder.Services.AddApplication(
     builder.Configuration.GetSection(DetectionOptions.SectionName).Get<DetectionOptions>() ?? new DetectionOptions());
 builder.Services.AddMediGuardSecurity();
 
-builder.Services.AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services
+    .AddControllersWithViews(options => options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()))
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 
 var app = builder.Build();
 

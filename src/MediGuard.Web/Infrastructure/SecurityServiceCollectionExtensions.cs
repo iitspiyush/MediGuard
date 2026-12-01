@@ -6,6 +6,9 @@ namespace MediGuard.Web.Infrastructure;
 
 public static class SecurityServiceCollectionExtensions
 {
+    /// <summary>Same value as IdentityConstants.BearerScheme, but usable in attributes.</summary>
+    public const string BearerScheme = "Identity.Bearer";
+
     public static IServiceCollection AddMediGuardSecurity(this IServiceCollection services)
     {
         services
@@ -34,7 +37,7 @@ public static class SecurityServiceCollectionExtensions
         // The API accepts bearer tokens only, never the cookie, so API endpoints are not
         // exposed to cross-site request forgery through a browser session.
         services.AddAuthentication()
-            .AddBearerToken(IdentityConstants.BearerScheme, options => options.BearerTokenExpiration = TimeSpan.FromHours(1));
+            .AddBearerToken(BearerScheme, options => options.BearerTokenExpiration = TimeSpan.FromHours(1));
 
         services.AddAuthorization(Policies.Configure);
 

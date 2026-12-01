@@ -1,0 +1,42 @@
+using MediGuard.Application.Reviews;
+using MediGuard.Domain;
+using MediGuard.Web.Infrastructure;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MediGuard.Web.Api;
+
+[Route("api")]
+[Authorize(Policy = Policies.ReviewPairs)]
+public class ReviewsApiController(CatalogueReviewService reviews) : ApiControllerBase
+{
+    [HttpGet("reviews")]
+    public Task<IReadOnlyList<ReviewSummary>> List(CancellationToken cancellationToken) =>
+        reviews.ListAsync(cancellationToken);
+
+    [HttpGet("reviews/{id:int}")]
+    public async Task<ActionResult<ReviewDetails>> Get(int id, PairStatus? status, CancellationToken cancellationToken) =>
+        await reviews.GetAsync(id, status, cancellationToken) is { } review ? review : NotFound();
+
+    /// <summary>Runs LASA detection over the caller's hospital catalogue.</summary>
+    [HttpPost("reviews"), Authorize(Policy = Policies.ManageCatalogue)]
+    public async Task<ActionResult<ReviewDetails>> Run(CancellationToken cancellationToken)
+    {
+        var id = await reviews.RunAsync(cancellationToken);
+        return CreatedAtAction(nameof(Get), new { id }, await reviews.GetAsync(id, null, cancellationToken));
+    }
+
+    [HttpGet("pairs/{id:int}")]
+    public async Task<ActionResult<PairDetails>> GetPair(int id, CancellationToken cancellationToken) =>
+        await reviews.GetPairAsync(id, cancellationToken) is { } pair ? pair : NotFound();
+
+    [HttpPost("pairs/{id:int}/decisions")]
+    public async Task<ActionResult<PairDetails>> Decide(int id, DecisionRequestBody body, CancellationToken cancellationToken)
+    {
+        var recorded = await reviews.RecordDecisionAsync(id, new DecisionInput(body.Outcome!.Value, body.Comment, body.Mitigation), cancellationToken);
+        if (!recorded)
+            return NotFound();
+
+        return await reviews.GetPairAsync(id, cancellationToken) is { } pair ? pair : NotFound();
+    }
+}
