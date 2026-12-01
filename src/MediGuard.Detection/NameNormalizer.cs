@@ -50,6 +50,7 @@ public static partial class NameNormalizer
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex StrengthPattern();
 
-    [GeneratedRegex(@"[^\p{L}\p{N}]+")]
+    // Combining marks (\p{M}) are kept so names in scripts such as Devanagari are not split apart.
+    [GeneratedRegex(@"[^\p{L}\p{M}\p{N}]+")]
     private static partial Regex NonAlphanumeric();
 }
