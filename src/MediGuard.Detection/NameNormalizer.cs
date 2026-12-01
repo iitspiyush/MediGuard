@@ -8,19 +8,6 @@ namespace MediGuard.Detection;
 /// </summary>
 public static partial class NameNormalizer
 {
-    // Words that describe the dosage form rather than the brand. Release and
-    // combination modifiers (SR, XR, MR, DUO, FORTE, D...) are deliberately kept:
-    // "Glycomet" and "Glycomet SR" are different products and must stay distinguishable.
-    private static readonly HashSet<string> DosageFormWords =
-    [
-        "TAB", "TABS", "TABLET", "TABLETS",
-        "CAP", "CAPS", "CAPSULE", "CAPSULES",
-        "SYP", "SYRUP", "SUSP", "SUSPENSION",
-        "INJ", "INJECTION", "SOLN", "SOLUTION",
-        "DROP", "DROPS", "CREAM", "GEL", "OINT", "OINTMENT", "LOTION",
-        "SPRAY", "INHALER", "SACHET", "POWDER"
-    ];
-
     public static string Normalize(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -34,7 +21,10 @@ public static partial class NameNormalizer
             .Where(token => token.Length > 0 && !token.All(char.IsAsciiDigit))
             .ToList();
 
-        var brandTokens = tokens.Where(token => !DosageFormWords.Contains(token)).ToList();
+        // Dosage-form words describe the product, not the brand. Release and combination
+        // modifiers (SR, XR, DUO, FORTE, D...) are deliberately kept: "Glycomet" and
+        // "Glycomet SR" are different products and must stay distinguishable.
+        var brandTokens = tokens.Where(token => !DosageForms.IsFormWord(token)).ToList();
 
         // A name made only of form words is still a name; keep it rather than return nothing.
         return string.Join(' ', brandTokens.Count > 0 ? brandTokens : tokens);
