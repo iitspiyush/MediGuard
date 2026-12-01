@@ -38,21 +38,6 @@ public class Medicine
 
     public bool IsReferenceMedicine => OrganisationId is null;
 
-    /// <summary>Label strength built from the composition, e.g. "500 mg + 125 mg".</summary>
-    public string? Strength
-    {
-        get
-        {
-            var strengths = _ingredients
-                .Where(i => i.Strength is not null)
-                .OrderBy(i => i.Ingredient?.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(i => i.Strength)
-                .ToList();
-
-            return strengths.Count > 0 ? string.Join(" + ", strengths) : null;
-        }
-    }
-
     public void AddIngredient(Ingredient ingredient, string? strength)
     {
         ArgumentNullException.ThrowIfNull(ingredient);

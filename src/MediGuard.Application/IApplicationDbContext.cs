@@ -19,4 +19,10 @@ public interface IApplicationDbContext
     DbSet<AuditEntry> AuditEntries { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Runs work that saves more than once (e.g. a record, then its audit entry, which
+    /// needs the generated id) as one atomic unit.
+    /// </summary>
+    Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,5 @@
 using MediGuard.Application;
+using MediGuard.Infrastructure.Identity;
 using MediGuard.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -18,6 +19,7 @@ public static class DependencyInjection
             options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<MediGuardDbContext>());
+        services.AddScoped<IUserDirectory, UserDirectory>();
 
         return services;
     }

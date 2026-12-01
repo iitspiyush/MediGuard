@@ -45,13 +45,13 @@ public class DomainRuleTests
     }
 
     [Fact]
-    public void Medicine_strength_is_built_from_its_composition()
+    public void Medicine_keeps_its_composition()
     {
         var medicine = new Medicine("Augmentin 625 Duo", "Tablet", "GSK", organisationId: null);
-        medicine.AddIngredient(new Ingredient("Clavulanic Acid"), "125 mg");
         medicine.AddIngredient(new Ingredient("Amoxicillin"), "500 mg");
+        medicine.AddIngredient(new Ingredient("Clavulanic Acid"), " 125 mg ");
 
-        Assert.Equal("500 mg + 125 mg", medicine.Strength);
+        Assert.Equal(["500 mg", "125 mg"], medicine.Ingredients.Select(i => i.Strength));
         Assert.True(medicine.IsReferenceMedicine);
     }
 

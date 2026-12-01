@@ -52,7 +52,7 @@ public class PersistenceTests
             Assert.Equal(["Both names begin with \"LOSA\"."], pair.Reasons);
             Assert.Equal(PairStatus.Confirmed, pair.Status);
             Assert.Equal("Tall Man lettering", Assert.Single(pair.Decisions).Mitigation);
-            Assert.Equal("50 mg", pair.FirstMedicine!.Strength);
+            Assert.Equal("50 mg", Assert.Single(pair.FirstMedicine!.Ingredients).Strength);
         }
 
         // Another organisation sees none of the hospital's private data.

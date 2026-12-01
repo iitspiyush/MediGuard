@@ -23,6 +23,18 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
     // only ever sees its own organisation's private data.
     private int? CurrentOrganisationId => currentUser.OrganisationId;
 
+    public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken = default)
+    {
+        // Retrying execution strategies require user transactions to run inside the strategy.
+        var strategy = Database.CreateExecutionStrategy();
+        return strategy.ExecuteAsync(async token =>
+        {
+            await using var transaction = await Database.BeginTransactionAsync(token);
+            await work(token);
+            await transaction.CommitAsync(token);
+        }, cancellationToken);
+    }
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
