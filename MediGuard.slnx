@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MediGuard.Application/MediGuard.Application.csproj" />
+    <Project Path="src/MediGuard.Detection/MediGuard.Detection.csproj" />
+    <Project Path="src/MediGuard.Domain/MediGuard.Domain.csproj" />
+    <Project Path="src/MediGuard.Infrastructure/MediGuard.Infrastructure.csproj" />
+    <Project Path="src/MediGuard.Web/MediGuard.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MediGuard.Tests/MediGuard.Tests.csproj" />
+  </Folder>
+</Solution>

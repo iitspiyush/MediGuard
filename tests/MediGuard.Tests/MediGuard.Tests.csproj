@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" Version="4.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\MediGuard.Detection\MediGuard.Detection.csproj" />
+    <ProjectReference Include="..\..\src\MediGuard.Domain\MediGuard.Domain.csproj" />
+    <ProjectReference Include="..\..\src\MediGuard.Application\MediGuard.Application.csproj" />
+  </ItemGroup>
+
+</Project>
