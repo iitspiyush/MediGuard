@@ -1,6 +1,13 @@
+using MediGuard.Application;
+using MediGuard.Infrastructure;
+using MediGuard.Web.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
+builder.Services.AddInfrastructure(builder.Configuration);
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
