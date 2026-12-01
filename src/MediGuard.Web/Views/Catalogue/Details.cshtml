@@ -1,0 +1,32 @@
+@model MedicineDetails
+@{
+    ViewData["Title"] = Model.BrandName;
+}
+<h1 class="h3">@Model.BrandName</h1>
+<p class="text-muted">@(Model.IsReference ? "Reference catalogue" : "Organisation catalogue")</p>
+
+<dl class="row">
+    <dt class="col-sm-3">Dosage form</dt><dd class="col-sm-9">@(Model.DosageForm ?? "Not recorded")</dd>
+    <dt class="col-sm-3">Manufacturer</dt><dd class="col-sm-9">@(Model.Manufacturer ?? "Not recorded")</dd>
+    <dt class="col-sm-3">Active ingredients</dt>
+    <dd class="col-sm-9">
+        <ul class="list-unstyled mb-0">
+            @foreach (var line in Model.Ingredients)
+            {
+                <li>@line.Name @line.Strength</li>
+            }
+        </ul>
+    </dd>
+    <dt class="col-sm-3">Source</dt>
+    <dd class="col-sm-9">
+        @if (Model.Provenance is { } source)
+        {
+            <span>Imported from <strong>@source.FileName</strong> (@source.SourceName) on @source.ImportedAt.ToString("d MMM yyyy HH:mm") UTC</span>
+        }
+        else
+        {
+            <span>Entered manually on @Model.CreatedAt.ToString("d MMM yyyy HH:mm") UTC</span>
+        }
+    </dd>
+</dl>
+<a asp-action="Index" asp-route-scope="@(Model.IsReference ? CatalogueScope.Reference : CatalogueScope.Organisation)">Back to catalogue</a>

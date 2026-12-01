@@ -1,3 +1,4 @@
+using MediGuard.Application.Administration;
 using MediGuard.Application.Auditing;
 using MediGuard.Application.Catalogue;
 using MediGuard.Application.Reviews;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<CatalogueService>();
         services.AddScoped<ScreeningService>();
         services.AddScoped<CatalogueReviewService>();
+        services.AddScoped<OrganisationService>();
 
         return services;
     }

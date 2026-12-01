@@ -1,0 +1,44 @@
+@model CreateUserViewModel
+@{
+    ViewData["Title"] = "Add user";
+}
+<h1 class="h3">Add a user</h1>
+<form method="post" asp-action="CreateUser" class="col-lg-6">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="Form.DisplayName" class="form-label"></label>
+        <input asp-for="Form.DisplayName" class="form-control" />
+        <span asp-validation-for="Form.DisplayName" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Form.Email" class="form-label"></label>
+        <input asp-for="Form.Email" class="form-control" autocomplete="off" />
+        <span asp-validation-for="Form.Email" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Form.OrganisationId" class="form-label"></label>
+        <select asp-for="Form.OrganisationId" class="form-select"
+                asp-items="@(Model.Organisations.Select(o => new SelectListItem($"{o.Name} ({o.Type})", o.Id.ToString())))">
+            <option value="">Choose…</option>
+        </select>
+        <span asp-validation-for="Form.OrganisationId" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Form.Role" class="form-label"></label>
+        <select asp-for="Form.Role" class="form-select">
+            <option value="@Roles.BrandScreener">Brand screener (pharmaceutical company)</option>
+            <option value="@Roles.Pharmacist">Pharmacist (hospital)</option>
+            <option value="@Roles.Reviewer">Reviewer (hospital)</option>
+        </select>
+        <span asp-validation-for="Form.Role" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Form.Password" class="form-label"></label>
+        <input asp-for="Form.Password" class="form-control" autocomplete="new-password" />
+        <div class="form-text">At least 10 characters with upper and lower case letters, a digit and a symbol.</div>
+        <span asp-validation-for="Form.Password" class="text-danger small"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Create user</button>
+    <a asp-action="Users" class="btn btn-link">Cancel</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

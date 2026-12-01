@@ -1,0 +1,23 @@
+@model IReadOnlyList<UserListItem>
+@{
+    ViewData["Title"] = "Users";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Users</h1>
+    <a class="btn btn-primary" asp-action="CreateUser">Add user</a>
+</div>
+<table class="table">
+    <thead><tr><th>Name</th><th>Email</th><th>Organisation</th><th>Roles</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var user in Model)
+    {
+        <tr>
+            <td>@user.DisplayName</td>
+            <td>@user.Email</td>
+            <td>@(user.Organisation ?? "Platform")</td>
+            <td>@string.Join(", ", user.Roles)</td>
+            <td>@if (user.IsLockedOut) { <span class="badge text-bg-warning">Locked out</span> }</td>
+        </tr>
+    }
+    </tbody>
+</table>

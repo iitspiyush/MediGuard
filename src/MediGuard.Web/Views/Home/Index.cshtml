@@ -1,8 +1,63 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@{
+    ViewData["Title"] = "Dashboard";
+    async Task<bool> Can(string policy) => (await Authorization.AuthorizeAsync(User, policy)).Succeeded;
 }
+<h1 class="h3 mb-4">Welcome, @User.FindFirst(MediGuardClaimTypes.DisplayName)?.Value</h1>
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="row g-3">
+    @if (await Can(Policies.ScreenBrands))
+    {
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5">Brand name screening</h2>
+                    <p>Compare a proposed brand name with the reference catalogue and get an explainable similarity report.</p>
+                    <a class="btn btn-primary" asp-controller="Screenings" asp-action="Create">Screen a name</a>
+                    <a class="btn btn-link" asp-controller="Screenings" asp-action="Index">Previous screenings</a>
+                </div>
+            </div>
+        </div>
+    }
+    @if (await Can(Policies.ReviewPairs))
+    {
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5">Catalogue review</h2>
+                    <p>Find potentially confusing medicine-name pairs in your catalogue and record review decisions.</p>
+                    <a class="btn btn-primary" asp-controller="Reviews" asp-action="Index">Open reviews</a>
+                </div>
+            </div>
+        </div>
+    }
+    @if (await Can(Policies.EditCatalogue))
+    {
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5">Catalogue maintenance</h2>
+                    <p>
+                        @(User.IsInRole(Roles.Administrator)
+                            ? "Maintain the shared reference catalogue used for brand screening."
+                            : "Maintain your hospital's medicine catalogue.")
+                    </p>
+                    <a class="btn btn-outline-primary" asp-controller="Catalogue" asp-action="Import">Import CSV</a>
+                    <a class="btn btn-link" asp-controller="Catalogue" asp-action="Create">Add a medicine</a>
+                </div>
+            </div>
+        </div>
+    }
+    @if (await Can(Policies.Administer))
+    {
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5">Administration</h2>
+                    <p>Manage organisations and user accounts, and inspect the audit log.</p>
+                    <a class="btn btn-outline-primary" asp-controller="Admin" asp-action="Users">Users</a>
+                    <a class="btn btn-link" asp-controller="Admin" asp-action="Audit">Audit log</a>
+                </div>
+            </div>
+        </div>
+    }
 </div>

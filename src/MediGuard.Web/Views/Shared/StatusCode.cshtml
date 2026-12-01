@@ -1,0 +1,13 @@
+@model int
+@{
+    var (title, text) = Model switch
+    {
+        404 => ("Not found", "The page or record does not exist, or it belongs to another organisation."),
+        403 => ("Access denied", "Your role does not allow this action."),
+        _ => ($"Error {Model}", "The request could not be completed.")
+    };
+    ViewData["Title"] = title;
+}
+<h1 class="h3">@title</h1>
+<p>@text</p>
+<a asp-controller="Home" asp-action="Index">Back to the dashboard</a>

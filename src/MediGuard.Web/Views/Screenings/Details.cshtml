@@ -1,0 +1,63 @@
+@model ScreeningReport
+@{
+    ViewData["Title"] = $"Screening: {Model.ProposedName}";
+}
+<div class="d-flex justify-content-between align-items-start">
+    <div>
+        <h1 class="h3">Similarity report: @Model.ProposedName</h1>
+        <p class="text-muted mb-1">
+            Screened by @Model.RequestedBy on @Model.RequestedAt.ToString("d MMM yyyy HH:mm") UTC ·
+            compared with @Model.ComparedCount reference medicines · normalised as <code>@Model.NormalizedName</code>
+        </p>
+        <p class="text-muted small">
+            Ingredients: @(Model.Ingredients.Count > 0 ? string.Join(", ", Model.Ingredients) : "not given") ·
+            Dosage form: @(Model.DosageForm ?? "not given") · Strength: @(Model.Strength ?? "not given")
+        </p>
+        @if (Model.Notes is not null)
+        {
+            <p class="small">Notes: @Model.Notes</p>
+        }
+    </div>
+    <button type="button" class="btn btn-outline-secondary no-print" onclick="window.print()">Print</button>
+</div>
+
+<div class="alert alert-secondary small">
+    This report lists existing names whose spelling or sound resembles the proposed name. Scores are technical
+    comparison signals for ranking, not probabilities of medication error, and the report is not a regulatory or
+    clinical decision.
+</div>
+
+@if (Model.Matches.Count == 0)
+{
+    <p>No reference medicine reached the screening threshold.</p>
+}
+
+@foreach (var match in Model.Matches)
+{
+    <div class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>
+                <strong>#@match.Rank</strong>
+                <a asp-controller="Catalogue" asp-action="Details" asp-route-id="@match.MedicineId">@match.BrandName</a>
+                <span class="text-muted small">@match.DosageForm · @match.Composition</span>
+            </span>
+            <span>
+                <partial name="_Basis" model="(match.Signals.LooksAlike, match.Signals.SoundsAlike)" />
+                <span class="badge text-bg-dark">Score @match.Signals.Score.ToString("0.00")</span>
+            </span>
+        </div>
+        <div class="card-body">
+            <h2 class="h6">Why it was listed</h2>
+            <ul class="reason-list">
+                @foreach (var reason in match.Reasons)
+                {
+                    <li>@reason</li>
+                }
+            </ul>
+            <details>
+                <summary class="small">Comparison signals</summary>
+                <partial name="_Signals" model="match.Signals" />
+            </details>
+        </div>
+    </div>
+}

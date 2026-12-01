@@ -1,0 +1,92 @@
+BrandName,Ingredients,DosageForm
+Dolo 650,Paracetamol 650 mg,Tablet
+Calpol 500,Paracetamol 500 mg,Tablet
+Crocin Advance,Paracetamol 500 mg,Tablet
+Combiflam,Ibuprofen 400 mg + Paracetamol 325 mg,Tablet
+Brufen 400,Ibuprofen 400 mg,Tablet
+Zerodol-P,Aceclofenac 100 mg + Paracetamol 325 mg,Tablet
+Hifenac,Aceclofenac 100 mg,Tablet
+Meftal-Spas,Mefenamic Acid 250 mg + Dicyclomine 10 mg,Tablet
+Cyclopam,Dicyclomine 20 mg + Paracetamol 500 mg,Tablet
+Pan 40,Pantoprazole 40 mg,Tablet
+Pan-D,Pantoprazole 40 mg + Domperidone 30 mg,Capsule
+Pantocid 40,Pantoprazole 40 mg,Tablet
+Pantop 40,Pantoprazole 40 mg,Tablet
+Omez 20,Omeprazole 20 mg,Capsule
+Razo 20,Rabeprazole 20 mg,Tablet
+Rantac 150,Ranitidine 150 mg,Tablet
+Aciloc 150,Ranitidine 150 mg,Tablet
+Ondem 4,Ondansetron 4 mg,Tablet
+Emeset 4,Ondansetron 4 mg,Tablet
+Telma 40,Telmisartan 40 mg,Tablet
+Telmikind 40,Telmisartan 40 mg,Tablet
+Telma-H,Telmisartan 40 mg + Hydrochlorothiazide 12.5 mg,Tablet
+Losar 50,Losartan 50 mg,Tablet
+Losacar 50,Losartan 50 mg,Tablet
+Amlong 5,Amlodipine 5 mg,Tablet
+Amlokind 5,Amlodipine 5 mg,Tablet
+Amlodac 5,Amlodipine 5 mg,Tablet
+Stamlo 5,Amlodipine 5 mg,Tablet
+Atorva 10,Atorvastatin 10 mg,Tablet
+Storvas 10,Atorvastatin 10 mg,Tablet
+Rosuvas 10,Rosuvastatin 10 mg,Tablet
+Ecosprin 75,Aspirin 75 mg,Tablet
+Ecosprin AV 75,Aspirin 75 mg + Atorvastatin 10 mg,Capsule
+Clopilet 75,Clopidogrel 75 mg,Tablet
+Deplatt 75,Clopidogrel 75 mg,Tablet
+Metolar 25,Metoprolol 25 mg,Tablet
+Met XL 25,Metoprolol 25 mg,Tablet
+Concor 5,Bisoprolol 5 mg,Tablet
+Cardace 2.5,Ramipril 2.5 mg,Tablet
+Lasix 40,Furosemide 40 mg,Tablet
+Dytor 10,Torsemide 10 mg,Tablet
+Lanoxin 0.25,Digoxin 0.25 mg,Tablet
+Glycomet 500,Metformin 500 mg,Tablet
+Glycomet SR 500,Metformin 500 mg,Tablet
+Glycomet GP 1,Metformin 500 mg + Glimepiride 1 mg,Tablet
+Amaryl 1,Glimepiride 1 mg,Tablet
+Daonil 5,Glibenclamide 5 mg,Tablet
+Diamicron 80,Gliclazide 80 mg,Tablet
+Januvia 100,Sitagliptin 100 mg,Tablet
+Janumet 50/500,Sitagliptin 50 mg + Metformin 500 mg,Tablet
+Istavel 100,Sitagliptin 100 mg,Tablet
+Galvus 50,Vildagliptin 50 mg,Tablet
+Thyronorm 50,Levothyroxine 50 mcg,Tablet
+Eltroxin 50,Levothyroxine 50 mcg,Tablet
+Augmentin 625 Duo,Amoxicillin 500 mg + Clavulanic Acid 125 mg,Tablet
+Azithral 500,Azithromycin 500 mg,Tablet
+Azee 500,Azithromycin 500 mg,Tablet
+Zifi 200,Cefixime 200 mg,Tablet
+Taxim-O 200,Cefixime 200 mg,Tablet
+Taxim 1 g,Cefotaxime 1 g,Injection
+Monocef 1 g,Ceftriaxone 1 g,Injection
+Ciplox 500,Ciprofloxacin 500 mg,Tablet
+Norflox 400,Norfloxacin 400 mg,Tablet
+Metrogyl 400,Metronidazole 400 mg,Tablet
+Montair 10,Montelukast 10 mg,Tablet
+Montek LC,Montelukast 10 mg + Levocetirizine 5 mg,Tablet
+Levocet 5,Levocetirizine 5 mg,Tablet
+Cetzine 10,Cetirizine 10 mg,Tablet
+Okacet 10,Cetirizine 10 mg,Tablet
+Allegra 120,Fexofenadine 120 mg,Tablet
+Asthalin,Salbutamol 100 mcg,Inhaler
+Deriphyllin,Etofylline 77 mg + Theophylline 23 mg,Tablet
+Shelcal 500,Calcium Carbonate 1250 mg + Cholecalciferol 250 IU,Tablet
+Becosules,Vitamin B Complex + Ascorbic Acid 150 mg,Capsule
+Neurobion Forte,Vitamin B1 10 mg + Vitamin B6 3 mg + Vitamin B12 15 mcg,Tablet
+Volini,Diclofenac 1.16% w/w,Gel
+Betadine 5%,Povidone Iodine 5% w/v,Solution
+Lantus,Insulin Glargine 100 IU/ml,Injection
+Arkamin,Clonidine 100 mcg,Tablet
+Nicardia 10,Nifedipine 10 mg,Capsule
+Wysolone 10,Prednisolone 10 mg,Tablet
+Dexona 0.5,Dexamethasone 0.5 mg,Tablet
+Alprax 0.25,Alprazolam 0.25 mg,Tablet
+Restyl 0.25,Alprazolam 0.25 mg,Tablet
+Rivotril 0.5,Clonazepam 0.5 mg,Tablet
+Lonazep 0.5,Clonazepam 0.5 mg,Tablet
+Tegretol 200,Carbamazepine 200 mg,Tablet
+Eptoin 100,Phenytoin 100 mg,Tablet
+Levipil 500,Levetiracetam 500 mg,Tablet
+Warf 5,Warfarin 5 mg,Tablet
+Acitrom 2,Acenocoumarol 2 mg,Tablet

@@ -1,0 +1,98 @@
+@model PairViewModel
+@{
+    var pair = Model.Pair;
+    ViewData["Title"] = $"{pair.First.BrandName} / {pair.Second.BrandName}";
+}
+<p><a asp-action="Details" asp-route-id="@pair.ReviewId">&larr; Back to review</a></p>
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">@pair.First.BrandName / @pair.Second.BrandName</h1>
+    <partial name="_PairStatus" model="pair.Status" />
+</div>
+
+<div class="row g-3 mb-3">
+    @foreach (var medicine in new[] { pair.First, pair.Second })
+    {
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5"><a asp-controller="Catalogue" asp-action="Details" asp-route-id="@medicine.Id">@medicine.BrandName</a></h2>
+                    <p class="mb-1">@medicine.Composition</p>
+                    <p class="text-muted small mb-0">@(medicine.DosageForm ?? "Dosage form not recorded")@(medicine.Manufacturer is null ? "" : $" · {medicine.Manufacturer}")</p>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h6">Why this pair was flagged <partial name="_Basis" model="(pair.Signals.LooksAlike, pair.Signals.SoundsAlike)" /></h2>
+        <ul class="reason-list">
+            @foreach (var reason in pair.Reasons)
+            {
+                <li>@reason</li>
+            }
+        </ul>
+        <details>
+            <summary class="small">Comparison signals</summary>
+            <partial name="_Signals" model="pair.Signals" />
+        </details>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6">Record a decision</h2>
+                <form method="post" asp-action="Decide" asp-route-id="@pair.Id">
+                    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                    <fieldset class="mb-3">
+                        <legend class="form-label fs-6">Outcome</legend>
+                        @foreach (var (value, label) in new[] {
+                            (PairStatus.Confirmed, "Confirmed: these names could be confused here"),
+                            (PairStatus.NeedsDiscussion, "Needs discussion (e.g. at the P&T committee)"),
+                            (PairStatus.Dismissed, "Dismissed: not a practical risk here (reason required)") })
+                        {
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="Decision.Outcome" value="@value" id="outcome-@value" />
+                                <label class="form-check-label" for="outcome-@value">@label</label>
+                            </div>
+                        }
+                        <span asp-validation-for="Decision.Outcome" class="text-danger small"></span>
+                    </fieldset>
+                    <div class="mb-3">
+                        <label asp-for="Decision.Comment" class="form-label">Comment</label>
+                        <textarea asp-for="Decision.Comment" class="form-control" rows="2"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Decision.Mitigation" class="form-label">Mitigation (optional)</label>
+                        <input asp-for="Decision.Mitigation" class="form-control" placeholder="e.g. Tall Man lettering, separate storage" />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save decision</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <h2 class="h6">Decision history</h2>
+        @if (pair.Decisions.Count == 0)
+        {
+            <p class="text-muted small">No decisions yet.</p>
+        }
+        <ul class="list-group">
+            @foreach (var decision in pair.Decisions)
+            {
+                <li class="list-group-item">
+                    <div class="d-flex justify-content-between">
+                        <partial name="_PairStatus" model="decision.Outcome" />
+                        <span class="text-muted small">@decision.Reviewer · @decision.DecidedAt.ToString("d MMM yyyy HH:mm") UTC</span>
+                    </div>
+                    @if (decision.Comment is not null) { <div class="small mt-1">@decision.Comment</div> }
+                    @if (decision.Mitigation is not null) { <div class="small text-muted">Mitigation: @decision.Mitigation</div> }
+                </li>
+            }
+        </ul>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

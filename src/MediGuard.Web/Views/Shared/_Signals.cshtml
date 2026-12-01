@@ -1,0 +1,34 @@
+@model SimilaritySignals
+@{
+    string Bar(double value) => (value * 100).ToString("0");
+    var rows = new (string Label, double? Value, string Help)[]
+    {
+        ("Ranking score", Model.Score, "Stronger of the look-alike and sound-alike scores; used only to order results."),
+        ("Look-alike (orthographic)", Model.OrthographicScore, "Mean of the three spelling measures below."),
+        ("Levenshtein similarity", Model.LevenshteinSimilarity, $"{Model.EditDistance} character edit(s) apart."),
+        ("Jaro-Winkler similarity", Model.JaroWinklerSimilarity, "Rewards matching opening letters."),
+        ("Bigram (Dice) similarity", Model.BigramSimilarity, "Shared two-letter fragments, anywhere in the name."),
+        ("Sound-alike (phonetic)", Model.PhoneticScore, $"Sound keys {Model.FirstSoundKey} / {Model.SecondSoundKey}."),
+        ("Ingredient overlap", Model.IngredientOverlap, "Share of active ingredients in common (context, not part of the score).")
+    };
+}
+<table class="table table-sm mb-0">
+    <tbody>
+    @foreach (var row in rows)
+    {
+        <tr>
+            <th scope="row" class="fw-normal">@row.Label</th>
+            <td class="text-end" style="width: 4rem">@(row.Value?.ToString("0.00") ?? "n/a")</td>
+            <td style="width: 30%">
+                @if (row.Value is double value)
+                {
+                    <div class="progress signal-bar" role="progressbar" aria-label="@row.Label" aria-valuenow="@Bar(value)" aria-valuemin="0" aria-valuemax="100">
+                        <div class="progress-bar" style="width: @Bar(value)%"></div>
+                    </div>
+                }
+            </td>
+            <td class="text-muted small">@row.Help</td>
+        </tr>
+    }
+    </tbody>
+</table>

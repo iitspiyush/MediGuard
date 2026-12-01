@@ -1,0 +1,24 @@
+@model IReadOnlyList<ImportSummary>
+@{
+    ViewData["Title"] = "Import history";
+}
+<h1 class="h3">Import history</h1>
+<table class="table">
+    <thead><tr><th>Imported (UTC)</th><th>File</th><th>Source</th><th class="text-end">Imported</th><th class="text-end">Rejected</th></tr></thead>
+    <tbody>
+    @foreach (var batch in Model)
+    {
+        <tr>
+            <td>@batch.ImportedAt.ToString("d MMM yyyy HH:mm")</td>
+            <td>@batch.FileName</td>
+            <td>@batch.SourceName</td>
+            <td class="text-end">@batch.ImportedCount</td>
+            <td class="text-end">@batch.RejectedCount</td>
+        </tr>
+    }
+    </tbody>
+</table>
+@if (Model.Count == 0)
+{
+    <p class="text-muted">No imports yet.</p>
+}

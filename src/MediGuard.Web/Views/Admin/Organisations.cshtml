@@ -1,0 +1,38 @@
+@model IReadOnlyList<OrganisationSummary>
+@{
+    ViewData["Title"] = "Organisations";
+    var form = (OrganisationFormModel)ViewBag.Form;
+}
+<h1 class="h3">Organisations</h1>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <table class="table">
+            <thead><tr><th>Name</th><th>Type</th><th>Created (UTC)</th></tr></thead>
+            <tbody>
+            @foreach (var organisation in Model)
+            {
+                <tr><td>@organisation.Name</td><td>@organisation.Type</td><td>@organisation.CreatedAt.ToString("d MMM yyyy")</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="col-lg-5">
+        <form method="post" asp-action="CreateOrganisation" class="card card-body">
+            <h2 class="h6">Add an organisation</h2>
+            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+            <div class="mb-3">
+                <label for="Name" class="form-label">Name</label>
+                <input id="Name" name="Name" value="@form.Name" class="form-control" required maxlength="@Organisation.NameMaxLength" />
+            </div>
+            <div class="mb-3">
+                <label for="Type" class="form-label">Type</label>
+                <select id="Type" name="Type" class="form-select" required>
+                    <option value="">Choose…</option>
+                    <option value="@OrganisationType.PharmaceuticalCompany" selected="@(form.Type == OrganisationType.PharmaceuticalCompany)">Pharmaceutical company</option>
+                    <option value="@OrganisationType.Hospital" selected="@(form.Type == OrganisationType.Hospital)">Hospital</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Add organisation</button>
+        </form>
+    </div>
+</div>

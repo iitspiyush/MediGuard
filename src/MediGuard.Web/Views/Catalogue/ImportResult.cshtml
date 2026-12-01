@@ -1,0 +1,20 @@
+@model ImportSummary
+@{
+    ViewData["Title"] = "Import result";
+}
+<h1 class="h3">Import complete</h1>
+<p>
+    <strong>@Model.ImportedCount</strong> medicine(s) imported from <strong>@Model.FileName</strong> (@Model.SourceName);
+    <strong>@Model.RejectedCount</strong> row(s) rejected.
+</p>
+@if (Model.Problems.Count > 0)
+{
+    <h2 class="h6">Rows that were not imported</h2>
+    <ul class="small">
+        @foreach (var problem in Model.Problems)
+        {
+            <li>@problem</li>
+        }
+    </ul>
+}
+<a class="btn btn-primary" asp-action="Index" asp-route-scope="@(User.IsInRole(Roles.Administrator) ? CatalogueScope.Reference : CatalogueScope.Organisation)">View catalogue</a>

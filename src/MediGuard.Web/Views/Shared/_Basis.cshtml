@@ -1,0 +1,9 @@
+@model (bool LooksAlike, bool SoundsAlike)
+@if (Model.LooksAlike)
+{
+    <span class="badge text-bg-info">Look-alike</span>
+}
+@if (Model.SoundsAlike)
+{
+    <span class="badge text-bg-warning">Sound-alike</span>
+}

@@ -1,0 +1,30 @@
+@model ImportFormModel
+@{
+    ViewData["Title"] = "Import catalogue";
+}
+<h1 class="h3">Import a catalogue CSV</h1>
+<p class="text-muted">
+    @(User.IsInRole(Roles.Administrator) ? "Rows are added to the shared reference catalogue." : "Rows are added to your organisation's catalogue.")
+    Rows already in the catalogue (same brand name and dosage form) are skipped and reported.
+</p>
+<form method="post" asp-action="Import" enctype="multipart/form-data" class="col-lg-7">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="File" class="form-label"></label>
+        <input asp-for="File" type="file" accept=".csv" class="form-control" />
+        <span asp-validation-for="File" class="text-danger small"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="SourceName" class="form-label"></label>
+        <input asp-for="SourceName" class="form-control" placeholder="e.g. Hospital formulary, March 2026" />
+        <div class="form-text">Recorded with every imported medicine so its origin can be traced.</div>
+        <span asp-validation-for="SourceName" class="text-danger small"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Import</button>
+</form>
+<h2 class="h6 mt-4">Expected format</h2>
+<pre class="bg-light p-3 small">BrandName,Ingredients,DosageForm,Manufacturer
+Dolo 650,Paracetamol 650 mg,Tablet,
+Augmentin 625 Duo,"Amoxicillin 500 mg + Clavulanic Acid 125 mg",Tablet,</pre>
+<p class="small text-muted">BrandName and Ingredients are required; columns can be in any order. Up to @CatalogueCsvParser.MaxRows rows and 2 MB per file.</p>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

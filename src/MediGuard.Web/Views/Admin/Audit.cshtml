@@ -1,0 +1,32 @@
+@model PagedResult<AuditEntrySummary>
+@{
+    ViewData["Title"] = "Audit log";
+    var filter = (string?)ViewBag.ActionFilter;
+    string Link(int page) => Url.Action("Audit", new { filter, page })!;
+}
+<h1 class="h3">Audit log</h1>
+<form method="get" class="row g-2 mb-3">
+    <div class="col-sm-4">
+        <input name="filter" value="@filter" class="form-control" placeholder="Filter by action, e.g. Pair." aria-label="Action filter" />
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
+</form>
+<div class="table-responsive">
+    <table class="table table-sm">
+        <thead><tr><th>When (UTC)</th><th>User</th><th>Org</th><th>Action</th><th>Record</th><th>Details</th></tr></thead>
+        <tbody>
+        @foreach (var entry in Model.Items)
+        {
+            <tr>
+                <td class="text-nowrap">@entry.OccurredAt.ToString("d MMM yyyy HH:mm:ss")</td>
+                <td>@(entry.UserName ?? "System")</td>
+                <td>@entry.OrganisationId</td>
+                <td><code>@entry.Action</code></td>
+                <td>@entry.EntityType #@entry.EntityId</td>
+                <td class="small">@entry.Details</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="(Model.Page, Model.TotalPages, (Func<int, string>)Link)" />

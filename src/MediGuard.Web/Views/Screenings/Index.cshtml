@@ -1,0 +1,30 @@
+@model IReadOnlyList<ScreeningSummary>
+@{
+    ViewData["Title"] = "Brand screening";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Brand name screenings</h1>
+    <a class="btn btn-primary" asp-action="Create">Screen a new name</a>
+</div>
+@if (Model.Count == 0)
+{
+    <p class="text-muted">Your organisation has not screened any names yet.</p>
+}
+else
+{
+    <table class="table table-hover">
+        <thead><tr><th>Proposed name</th><th>Screened (UTC)</th><th class="text-end">Compared with</th><th class="text-end">Similar names</th><th class="text-end">Top score</th></tr></thead>
+        <tbody>
+        @foreach (var screening in Model)
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@screening.Id">@screening.ProposedName</a></td>
+                <td>@screening.RequestedAt.ToString("d MMM yyyy HH:mm")</td>
+                <td class="text-end">@screening.ComparedCount</td>
+                <td class="text-end">@screening.MatchCount</td>
+                <td class="text-end">@(screening.TopScore?.ToString("0.00") ?? "–")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

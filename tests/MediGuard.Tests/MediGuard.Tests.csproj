@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\src\MediGuard.Domain\MediGuard.Domain.csproj" />
     <ProjectReference Include="..\..\src\MediGuard.Application\MediGuard.Application.csproj" />
     <ProjectReference Include="..\..\src\MediGuard.Infrastructure\MediGuard.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\MediGuard.Web\MediGuard.Web.csproj" />
   </ItemGroup>
 
 </Project>

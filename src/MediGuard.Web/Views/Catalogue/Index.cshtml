@@ -1,0 +1,56 @@
+@model CatalogueIndexViewModel
+@{
+    ViewData["Title"] = "Catalogue";
+    string Link(int page) => Url.Action("Index", new { scope = Model.Scope, search = Model.Search, page })!;
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Medicine catalogue</h1>
+    @if (Model.CanEdit)
+    {
+        <div>
+            <a class="btn btn-primary" asp-action="Create">Add medicine</a>
+            <a class="btn btn-outline-primary" asp-action="Import">Import CSV</a>
+            <a class="btn btn-link" asp-action="Imports">Import history</a>
+        </div>
+    }
+</div>
+
+@if (Model.CanViewOrganisationCatalogue)
+{
+    <ul class="nav nav-tabs mb-3">
+        <li class="nav-item">
+            <a class="nav-link @(Model.Scope == CatalogueScope.Organisation ? "active" : "")" asp-route-scope="@CatalogueScope.Organisation">Our catalogue</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link @(Model.Scope == CatalogueScope.Reference ? "active" : "")" asp-route-scope="@CatalogueScope.Reference">Reference catalogue</a>
+        </li>
+    </ul>
+}
+
+<form method="get" class="row g-2 mb-3">
+    <input type="hidden" name="scope" value="@Model.Scope" />
+    <div class="col-sm-6">
+        <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search brand name or ingredient" aria-label="Search" />
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-secondary">Search</button></div>
+</form>
+
+<p class="text-muted small">@Model.Result.TotalCount medicine(s)</p>
+
+<div class="table-responsive">
+    <table class="table table-hover">
+        <thead><tr><th>Brand name</th><th>Dosage form</th><th>Composition</th><th>Manufacturer</th></tr></thead>
+        <tbody>
+        @foreach (var medicine in Model.Result.Items)
+        {
+            <tr>
+                <td><a asp-action="Details" asp-route-id="@medicine.Id">@medicine.BrandName</a></td>
+                <td>@medicine.DosageForm</td>
+                <td>@medicine.Composition</td>
+                <td>@medicine.Manufacturer</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pager" model="(Model.Result.Page, Model.Result.TotalPages, (Func<int, string>)Link)" />

@@ -1,0 +1,35 @@
+@model MedicineFormModel
+@{
+    ViewData["Title"] = "Add medicine";
+}
+<h1 class="h3">Add a medicine</h1>
+<p class="text-muted">
+    @(User.IsInRole(Roles.Administrator) ? "It will be added to the shared reference catalogue." : "It will be added to your organisation's catalogue.")
+</p>
+<form method="post" asp-action="Create" class="col-lg-7">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="BrandName" class="form-label"></label>
+        <input asp-for="BrandName" class="form-control" placeholder="e.g. Pan-D" />
+        <span asp-validation-for="BrandName" class="text-danger small"></span>
+    </div>
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label asp-for="DosageForm" class="form-label"></label>
+            <input asp-for="DosageForm" class="form-control" placeholder="e.g. Capsule" />
+        </div>
+        <div class="col-md-6 mb-3">
+            <label asp-for="Manufacturer" class="form-label"></label>
+            <input asp-for="Manufacturer" class="form-control" />
+        </div>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Ingredients" class="form-label"></label>
+        <textarea asp-for="Ingredients" class="form-control" rows="3" placeholder="Pantoprazole 40 mg + Domperidone 30 mg"></textarea>
+        <div class="form-text">Separate ingredients with "+" or new lines; a strength after the name is optional.</div>
+        <span asp-validation-for="Ingredients" class="text-danger small"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Add medicine</button>
+    <a asp-action="Index" class="btn btn-link">Cancel</a>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

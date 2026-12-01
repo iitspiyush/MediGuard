@@ -1,50 +1,85 @@
-﻿<!DOCTYPE html>
+@{
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    async Task<bool> Can(string policy) => signedIn && (await Authorization.AuthorizeAsync(User, policy)).Succeeded;
+    var canScreen = await Can(Policies.ScreenBrands);
+    var canReview = await Can(Policies.ReviewPairs);
+    var canAdminister = await Can(Policies.Administer);
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - MediGuard.Web</title>
-    <script type="importmap"></script>
+    <title>@ViewData["Title"] · MediGuard</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/MediGuard.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">MediGuard.Web</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
+        <nav class="navbar navbar-expand-md navbar-dark bg-primary mb-4">
+            <div class="container">
+                <a class="navbar-brand fw-semibold" asp-controller="Home" asp-action="Index">MediGuard</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
-                    </ul>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    @if (signedIn)
+                    {
+                        <ul class="navbar-nav me-auto">
+                            <li class="nav-item"><a class="nav-link" asp-controller="Catalogue" asp-action="Index">Catalogue</a></li>
+                            @if (canScreen)
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Screenings" asp-action="Index">Brand screening</a></li>
+                            }
+                            @if (canReview)
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Reviews" asp-action="Index">Catalogue reviews</a></li>
+                            }
+                            @if (canAdminister)
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Administration</a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="Organisations">Organisations</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="Users">Users</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="Audit">Audit log</a></li>
+                                    </ul>
+                                </li>
+                            }
+                        </ul>
+                        <form class="d-flex align-items-center gap-3" asp-controller="Account" asp-action="Logout" method="post">
+                            <span class="navbar-text text-white-50">@User.FindFirst(MediGuardClaimTypes.DisplayName)?.Value</span>
+                            <button type="submit" class="btn btn-sm btn-outline-light">Sign out</button>
+                        </form>
+                    }
                 </div>
             </div>
         </nav>
     </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
+    <main role="main" class="container pb-5">
+        @if (TempData["Message"] is string message)
+        {
+            <div class="alert alert-success" role="status">@message</div>
+        }
+        @if (TempData["Error"] is string error)
+        {
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
+        @RenderBody()
+    </main>
+
+    <footer class="border-top py-3 text-muted small">
         <div class="container">
-            &copy; 2026 - MediGuard.Web - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            MediGuard is a screening aid. Similarity scores are technical text-comparison signals, not probabilities of
+            medication error, and nothing here is a clinical, regulatory or medical-safety decision.
+            <a asp-controller="Home" asp-action="About">About MediGuard</a>
         </div>
     </footer>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
