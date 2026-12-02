@@ -1,17 +1,32 @@
-@model MedicineDetails
+@model MedicineDetailsViewModel
 @{
-    ViewData["Title"] = Model.BrandName;
+    var medicine = Model.Medicine;
+    ViewData["Title"] = medicine.BrandName;
 }
-<h1 class="h3">@Model.BrandName</h1>
-<p class="text-muted">@(Model.IsReference ? "Reference catalogue" : "Organisation catalogue")</p>
+<div class="d-flex justify-content-between align-items-start">
+    <div>
+        <h1 class="h3">@medicine.BrandName @if (medicine.WithdrawnAt is not null) { <span class="badge text-bg-secondary align-middle">Withdrawn</span> }</h1>
+        <p class="text-muted">@(medicine.IsReference ? "Reference catalogue" : "Organisation catalogue")</p>
+    </div>
+    @if (Model.CanEdit)
+    {
+        <form method="post" asp-action="@(medicine.WithdrawnAt is null ? "Withdraw" : "Restore")" asp-route-id="@medicine.Id">
+            <button type="submit" class="btn btn-outline-secondary">@(medicine.WithdrawnAt is null ? "Withdraw from catalogue" : "Restore to catalogue")</button>
+        </form>
+    }
+</div>
+@if (medicine.WithdrawnAt is { } withdrawnAt)
+{
+    <p class="alert alert-secondary">Withdrawn on @withdrawnAt.ToString("d MMM yyyy HH:mm") UTC. It is kept because earlier screenings and reviews refer to it, but new ones ignore it.</p>
+}
 
 <dl class="row">
-    <dt class="col-sm-3">Dosage form</dt><dd class="col-sm-9">@(Model.DosageForm ?? "Not recorded")</dd>
-    <dt class="col-sm-3">Manufacturer</dt><dd class="col-sm-9">@(Model.Manufacturer ?? "Not recorded")</dd>
+    <dt class="col-sm-3">Dosage form</dt><dd class="col-sm-9">@(medicine.DosageForm ?? "Not recorded")</dd>
+    <dt class="col-sm-3">Manufacturer</dt><dd class="col-sm-9">@(medicine.Manufacturer ?? "Not recorded")</dd>
     <dt class="col-sm-3">Active ingredients</dt>
     <dd class="col-sm-9">
         <ul class="list-unstyled mb-0">
-            @foreach (var line in Model.Ingredients)
+            @foreach (var line in medicine.Ingredients)
             {
                 <li>@line.Name @line.Strength</li>
             }
@@ -19,14 +34,14 @@
     </dd>
     <dt class="col-sm-3">Source</dt>
     <dd class="col-sm-9">
-        @if (Model.Provenance is { } source)
+        @if (medicine.Provenance is { } source)
         {
             <span>Imported from <strong>@source.FileName</strong> (@source.SourceName) on @source.ImportedAt.ToString("d MMM yyyy HH:mm") UTC</span>
         }
         else
         {
-            <span>Entered manually on @Model.CreatedAt.ToString("d MMM yyyy HH:mm") UTC</span>
+            <span>Entered manually on @medicine.CreatedAt.ToString("d MMM yyyy HH:mm") UTC</span>
         }
     </dd>
 </dl>
-<a asp-action="Index" asp-route-scope="@(Model.IsReference ? CatalogueScope.Reference : CatalogueScope.Organisation)">Back to catalogue</a>
+<a asp-action="Index" asp-route-scope="@(medicine.IsReference ? CatalogueScope.Reference : CatalogueScope.Organisation)">Back to catalogue</a>

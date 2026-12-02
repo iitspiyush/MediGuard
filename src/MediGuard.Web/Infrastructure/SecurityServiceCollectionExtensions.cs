@@ -23,6 +23,9 @@ public static class SecurityServiceCollectionExtensions
             .AddClaimsPrincipalFactory<MediGuardClaimsPrincipalFactory>()
             .AddDefaultTokenProviders();
 
+        // Sessions re-check the account every five minutes, so a disabled user is signed out promptly.
+        services.Configure<SecurityStampValidatorOptions>(options => options.ValidationInterval = TimeSpan.FromMinutes(5));
+
         services.ConfigureApplicationCookie(options =>
         {
             options.LoginPath = "/Account/Login";

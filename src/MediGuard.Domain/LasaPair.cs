@@ -42,6 +42,12 @@ public class LasaPair
     public List<string> Reasons { get; private set; } = [];
     public PairStatus Status { get; private set; }
 
+    /// <summary>
+    /// Changes with every decision. A decision made from an outdated view of the pair is
+    /// refused, so two reviewers cannot silently overwrite each other.
+    /// </summary>
+    public Guid Version { get; private set; } = Guid.NewGuid();
+
     public IReadOnlyCollection<ReviewDecision> Decisions => _decisions;
 
     public ReviewDecision RecordDecision(string reviewerUserId, PairStatus outcome, string? comment, string? mitigation)
@@ -56,6 +62,7 @@ public class LasaPair
         var decision = new ReviewDecision(reviewerUserId, outcome, comment, mitigation);
         _decisions.Add(decision);
         Status = outcome;
+        Version = Guid.NewGuid();
         return decision;
     }
 }

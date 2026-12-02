@@ -44,7 +44,10 @@
         @foreach (var medicine in Model.Result.Items)
         {
             <tr>
-                <td><a asp-action="Details" asp-route-id="@medicine.Id">@medicine.BrandName</a></td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@medicine.Id">@medicine.BrandName</a>
+                    @if (medicine.IsWithdrawn) { <span class="badge text-bg-secondary">Withdrawn</span> }
+                </td>
                 <td>@medicine.DosageForm</td>
                 <td>@medicine.Composition</td>
                 <td>@medicine.Manufacturer</td>

@@ -28,7 +28,7 @@ public class AuthApiController(SignInManager<ApplicationUser> signInManager, ILo
 
         logger.LogWarning("API token refused for {Email} (locked out: {LockedOut}).", request.Email, result.IsLockedOut);
         return Problem(
-            title: result.IsLockedOut ? "Account locked after repeated failed attempts." : "Invalid email or password.",
+            title: result.IsLockedOut ? "Account locked or disabled." : "Invalid email or password.",
             statusCode: StatusCodes.Status401Unauthorized);
     }
 }

@@ -13,6 +13,6 @@ public record ReviewDetailsViewModel(ReviewDetails Review, PairStatus? StatusFil
 
 public record PairViewModel(PairDetails Pair, DecisionFormModel Decision);
 
-public record UserListItem(string Id, string DisplayName, string Email, string? Organisation, IReadOnlyList<string> Roles, bool IsLockedOut);
+public record MedicineDetailsViewModel(MedicineDetails Medicine, bool CanEdit);
 
 public record CreateUserViewModel(UserFormModel Form, IReadOnlyList<OrganisationSummary> Organisations);

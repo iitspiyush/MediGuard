@@ -38,7 +38,7 @@ public class ReviewsController(CatalogueReviewService reviews) : Controller
     public async Task<IActionResult> Pair(int id, CancellationToken cancellationToken)
     {
         var pair = await reviews.GetPairAsync(id, cancellationToken);
-        return pair is null ? NotFound() : View(new PairViewModel(pair, new DecisionFormModel()));
+        return pair is null ? NotFound() : View(new PairViewModel(pair, new DecisionFormModel { Version = pair.Version }));
     }
 
     [HttpPost]
@@ -48,7 +48,8 @@ public class ReviewsController(CatalogueReviewService reviews) : Controller
         {
             try
             {
-                var recorded = await reviews.RecordDecisionAsync(id, new DecisionInput(model.Outcome!.Value, model.Comment, model.Mitigation), cancellationToken);
+                var recorded = await reviews.RecordDecisionAsync(
+                    id, new DecisionInput(model.Outcome!.Value, model.Comment, model.Mitigation, model.Version), cancellationToken);
                 if (!recorded)
                     return NotFound();
 
@@ -59,9 +60,20 @@ public class ReviewsController(CatalogueReviewService reviews) : Controller
             {
                 ModelState.AddModelError("", ex.Message);
             }
+            catch (ConcurrencyConflictException ex)
+            {
+                ModelState.AddModelError("", ex.Message);
+                // The page now shows the latest decision; resubmitting is a decision made from it.
+                ModelState.Remove("Decision.Version");
+                model.Version = null;
+            }
         }
 
         var pair = await reviews.GetPairAsync(id, cancellationToken);
-        return pair is null ? NotFound() : View(nameof(Pair), new PairViewModel(pair, model));
+        if (pair is null)
+            return NotFound();
+
+        model.Version ??= pair.Version;
+        return View(nameof(Pair), new PairViewModel(pair, model));
     }
 }

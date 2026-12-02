@@ -33,7 +33,7 @@ public class ReviewsApiController(CatalogueReviewService reviews) : ApiControlle
     [HttpPost("pairs/{id:int}/decisions")]
     public async Task<ActionResult<PairDetails>> Decide(int id, DecisionRequestBody body, CancellationToken cancellationToken)
     {
-        var recorded = await reviews.RecordDecisionAsync(id, new DecisionInput(body.Outcome!.Value, body.Comment, body.Mitigation), cancellationToken);
+        var recorded = await reviews.RecordDecisionAsync(id, new DecisionInput(body.Outcome!.Value, body.Comment, body.Mitigation, body.ExpectedVersion), cancellationToken);
         if (!recorded)
             return NotFound();
 

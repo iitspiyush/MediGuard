@@ -16,6 +16,7 @@ public sealed class ApiExceptionFilterAttribute : ExceptionFilterAttribute
         var (status, title) = context.Exception switch
         {
             RequestValidationException e => (StatusCodes.Status400BadRequest, e.Message),
+            ConcurrencyConflictException e => (StatusCodes.Status409Conflict, e.Message),
             UnauthorizedAccessException => (StatusCodes.Status403Forbidden, "You do not have access to this action."),
             _ => (0, null)
         };

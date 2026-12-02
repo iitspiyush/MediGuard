@@ -28,7 +28,30 @@ public class CatalogueController(CatalogueService catalogue, IAuthorizationServi
     public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)
     {
         var medicine = await catalogue.GetAsync(id, cancellationToken);
-        return medicine is null ? NotFound() : View(medicine);
+        if (medicine is null)
+            return NotFound();
+
+        // Administrators edit the reference catalogue, pharmacists their own hospital's.
+        var canEdit = (await authorization.AuthorizeAsync(User, Policies.EditCatalogue)).Succeeded
+                      && medicine.IsReference == User.IsInRole(Roles.Administrator);
+        return View(new MedicineDetailsViewModel(medicine, canEdit));
+    }
+
+    [Authorize(Policy = Policies.EditCatalogue), HttpPost]
+    public Task<IActionResult> Withdraw(int id, CancellationToken cancellationToken) => SetWithdrawn(id, true, cancellationToken);
+
+    [Authorize(Policy = Policies.EditCatalogue), HttpPost]
+    public Task<IActionResult> Restore(int id, CancellationToken cancellationToken) => SetWithdrawn(id, false, cancellationToken);
+
+    private async Task<IActionResult> SetWithdrawn(int id, bool withdrawn, CancellationToken cancellationToken)
+    {
+        if (!await catalogue.SetWithdrawnAsync(id, withdrawn, cancellationToken))
+            return NotFound();
+
+        TempData["Message"] = withdrawn
+            ? "Medicine withdrawn. It is kept for history but excluded from new screenings and reviews."
+            : "Medicine restored to the catalogue.";
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     [Authorize(Policy = Policies.EditCatalogue)]
@@ -50,7 +73,7 @@ public class CatalogueController(CatalogueService catalogue, IAuthorizationServi
             TempData["Message"] = $"{model.BrandName} was added to the catalogue.";
             return RedirectToAction(nameof(Details), new { id });
         }
-        catch (RequestValidationException ex)
+        catch (Exception ex) when (ex is RequestValidationException or ConcurrencyConflictException)
         {
             ModelState.AddModelError("", ex.Message);
             return View(model);
@@ -81,7 +104,7 @@ public class CatalogueController(CatalogueService catalogue, IAuthorizationServi
             var summary = await catalogue.ImportCsvAsync(stream, model.File.FileName, model.SourceName, cancellationToken);
             return View("ImportResult", summary);
         }
-        catch (RequestValidationException ex)
+        catch (Exception ex) when (ex is RequestValidationException or ConcurrencyConflictException)
         {
             ModelState.AddModelError("", ex.Message);
             return View(model);

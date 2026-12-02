@@ -20,6 +20,7 @@ public static class DependencyInjection
 
         services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<MediGuardDbContext>());
         services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<UserAdministration>();
 
         return services;
     }

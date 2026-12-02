@@ -51,7 +51,7 @@ public class ScreeningService(
         var request = new ScreeningRequest(
             organisationId, currentUser.UserId!, input.ProposedName, input.Ingredients, input.DosageForm, input.Strength, input.Notes);
 
-        var catalogue = await DetectionMapping.LoadCatalogueAsync(db.Medicines.Where(m => m.OrganisationId == null), cancellationToken);
+        var catalogue = await DetectionMapping.LoadCatalogueAsync(db.Medicines.Where(m => m.OrganisationId == null && m.WithdrawnAt == null), cancellationToken);
         var profile = new MedicineProfile(request.ProposedName, request.ProposedIngredients, request.DosageForm, request.Strength);
 
         var matches = detector.Screen(profile, catalogue)

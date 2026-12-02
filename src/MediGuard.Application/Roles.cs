@@ -15,4 +15,15 @@ public static class Roles
     public const string Reviewer = "Reviewer";
 
     public static readonly string[] All = [Administrator, BrandScreener, Pharmacist, Reviewer];
+
+    /// <summary>
+    /// Which roles an organisation's members may hold. Administrators belong to no
+    /// organisation and are never created through user administration.
+    /// </summary>
+    public static bool FitsOrganisation(string role, Domain.OrganisationType type) => (role, type) switch
+    {
+        (BrandScreener, Domain.OrganisationType.PharmaceuticalCompany) => true,
+        (Pharmacist or Reviewer, Domain.OrganisationType.Hospital) => true,
+        _ => false
+    };
 }

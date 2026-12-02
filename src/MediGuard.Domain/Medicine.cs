@@ -34,9 +34,19 @@ public class Medicine
     public int? ImportBatchId { get; private set; }
     public DateTime CreatedAt { get; private set; }
 
+    /// <summary>
+    /// Set when the product leaves the catalogue (e.g. discontinued). Withdrawn medicines are
+    /// excluded from new screenings and reviews but kept, because past results refer to them.
+    /// </summary>
+    public DateTime? WithdrawnAt { get; private set; }
+
     public IReadOnlyCollection<MedicineIngredient> Ingredients => _ingredients;
 
     public bool IsReferenceMedicine => OrganisationId is null;
+
+    public void Withdraw() => WithdrawnAt ??= DateTime.UtcNow;
+
+    public void Restore() => WithdrawnAt = null;
 
     public void AddIngredient(Ingredient ingredient, string? strength)
     {

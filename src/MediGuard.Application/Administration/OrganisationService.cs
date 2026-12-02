@@ -8,12 +8,17 @@ public sealed record OrganisationSummary(int Id, string Name, OrganisationType T
 
 public class OrganisationService(IApplicationDbContext db, ICurrentUser currentUser, AuditLog audit)
 {
-    public async Task<IReadOnlyList<OrganisationSummary>> ListAsync(CancellationToken cancellationToken = default) =>
-        await db.Organisations
+    public async Task<IReadOnlyList<OrganisationSummary>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        if (!currentUser.IsInRole(Roles.Administrator))
+            throw new UnauthorizedAccessException("Only administrators can list organisations.");
+
+        return await db.Organisations
             .AsNoTracking()
             .OrderBy(o => o.Name)
             .Select(o => new OrganisationSummary(o.Id, o.Name, o.Type, o.CreatedAt))
             .ToListAsync(cancellationToken);
+    }
 
     public async Task<int> CreateAsync(string name, OrganisationType type, CancellationToken cancellationToken = default)
     {

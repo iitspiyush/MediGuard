@@ -12,7 +12,9 @@ public sealed record ScreeningRequestBody(
     [StringLength(Medicine.StrengthMaxLength)] string? Strength,
     [StringLength(ScreeningRequest.NotesMaxLength)] string? Notes);
 
+/// <param name="ExpectedVersion">The pair's <c>version</c> as last read; when sent, a decision on an outdated view returns 409.</param>
 public sealed record DecisionRequestBody(
     [Required] PairStatus? Outcome,
     [StringLength(ReviewDecision.CommentMaxLength)] string? Comment,
-    [StringLength(ReviewDecision.MitigationMaxLength)] string? Mitigation);
+    [StringLength(ReviewDecision.MitigationMaxLength)] string? Mitigation,
+    Guid? ExpectedVersion);

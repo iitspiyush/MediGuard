@@ -28,7 +28,7 @@ public class AccountController(SignInManager<ApplicationUser> signInManager, ILo
         if (result.IsLockedOut)
         {
             logger.LogWarning("Sign-in blocked for locked-out account {Email}.", model.Email);
-            ModelState.AddModelError("", "This account is locked after repeated failed attempts. Try again in 15 minutes.");
+            ModelState.AddModelError("", "This account is locked or disabled. After repeated failed attempts, try again in 15 minutes; otherwise contact your administrator.");
         }
         else
         {

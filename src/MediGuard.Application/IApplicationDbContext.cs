@@ -20,6 +20,9 @@ public interface IApplicationDbContext
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>True when a save failed because a unique index (e.g. a duplicate catalogue entry) was violated.</summary>
+    bool IsUniqueConstraintViolation(DbUpdateException exception);
+
     /// <summary>
     /// Runs work that saves more than once (e.g. a record, then its audit entry, which
     /// needs the generated id) as one atomic unit.

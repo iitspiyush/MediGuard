@@ -74,6 +74,9 @@ public class DecisionFormModel
 
     [StringLength(ReviewDecision.MitigationMaxLength)]
     public string? Mitigation { get; set; }
+
+    /// <summary>The pair version the reviewer was looking at, to detect a competing decision.</summary>
+    public Guid? Version { get; set; }
 }
 
 public class OrganisationFormModel

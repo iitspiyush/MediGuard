@@ -2,6 +2,7 @@ using MediGuard.Application;
 using MediGuard.Domain;
 using MediGuard.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -22,6 +23,15 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
     // Read by the query filters below. EF evaluates it per query, so each request
     // only ever sees its own organisation's private data.
     private int? CurrentOrganisationId => currentUser.OrganisationId;
+
+    public bool IsUniqueConstraintViolation(DbUpdateException exception) =>
+        exception.InnerException switch
+        {
+            SqlException sql => sql.Number is 2601 or 2627,
+            // SQLite (used by the tests) is matched by name so Infrastructure need not reference it.
+            { } inner when inner.GetType().Name == "SqliteException" => inner.Message.Contains("UNIQUE", StringComparison.Ordinal),
+            _ => false
+        };
 
     public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken = default)
     {
@@ -75,7 +85,10 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
             entity.Property(m => m.BrandName).HasMaxLength(Medicine.BrandNameMaxLength);
             entity.Property(m => m.DosageForm).HasMaxLength(Medicine.DosageFormMaxLength);
             entity.Property(m => m.Manufacturer).HasMaxLength(Medicine.ManufacturerMaxLength);
-            entity.HasIndex(m => new { m.OrganisationId, m.BrandName });
+            // One entry per product and form in each catalogue. SQL Server treats NULLs as equal
+            // in unique indexes, so this also covers the reference catalogue and missing forms.
+            // EF would add an IS NOT NULL filter for the nullable columns; it is removed on purpose.
+            entity.HasIndex(m => new { m.OrganisationId, m.BrandName, m.DosageForm }).IsUnique().HasFilter(null);
 
             entity.HasOne<Organisation>().WithMany().HasForeignKey(m => m.OrganisationId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<ImportBatch>().WithMany().HasForeignKey(m => m.ImportBatchId).OnDelete(DeleteBehavior.Restrict);
@@ -146,6 +159,7 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
         {
             entity.ComplexProperty(p => p.Signals, ConfigureSignals);
             entity.Property(p => p.Status).HasConversion<string>().HasMaxLength(50);
+            entity.Property(p => p.Version).IsConcurrencyToken();
             entity.HasIndex(p => new { p.CatalogueReviewId, p.Status });
 
             entity.HasOne(p => p.FirstMedicine).WithMany().HasForeignKey(p => p.FirstMedicineId).OnDelete(DeleteBehavior.Restrict);

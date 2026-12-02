@@ -17,7 +17,7 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201154826_InitialCreate";
+    public override string LastMigrationId => "20261202181546_CatalogueWithdrawalAndDecisionConcurrency";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -200,6 +200,10 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("nvarchar(50)");
 
+                b.Property<Guid>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
+
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Signals", "MediGuard.Domain.LasaPair.Signals#SimilaritySignals", b1 =>
                     {
                         b1.IsRequired();
@@ -286,11 +290,15 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("OrganisationId")
                     .HasColumnType("int");
 
+                b.Property<DateTime?>("WithdrawnAt")
+                    .HasColumnType("datetime2");
+
                 b.HasKey("Id");
 
                 b.HasIndex("ImportBatchId");
 
-                b.HasIndex("OrganisationId", "BrandName");
+                b.HasIndex("OrganisationId", "BrandName", "DosageForm")
+                    .IsUnique();
 
                 b.ToTable("Medicines");
             });

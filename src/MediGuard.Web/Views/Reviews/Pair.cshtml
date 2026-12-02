@@ -47,6 +47,7 @@
                 <h2 class="h6">Record a decision</h2>
                 <form method="post" asp-action="Decide" asp-route-id="@pair.Id">
                     <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                    <input type="hidden" asp-for="Decision.Version" />
                     <fieldset class="mb-3">
                         <legend class="form-label fs-6">Outcome</legend>
                         @foreach (var (value, label) in new[] {

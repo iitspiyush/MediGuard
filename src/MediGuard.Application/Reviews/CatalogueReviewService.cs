@@ -31,9 +31,14 @@ public sealed record PairDetails(
     SimilaritySignals Signals,
     IReadOnlyList<string> Reasons,
     PairStatus Status,
+    Guid Version,
     IReadOnlyList<DecisionHistoryItem> Decisions);
 
-public sealed record DecisionInput(PairStatus Outcome, string? Comment, string? Mitigation);
+/// <param name="ExpectedVersion">
+/// The pair version the decision was made from (shown with the pair). When given, the
+/// decision is refused if someone else has decided the pair since.
+/// </param>
+public sealed record DecisionInput(PairStatus Outcome, string? Comment, string? Mitigation, Guid? ExpectedVersion = null);
 
 /// <summary>
 /// Workflow 2: a hospital analyses its own catalogue for confusable pairs and records
@@ -46,7 +51,7 @@ public class CatalogueReviewService(
     {
         var organisationId = await OrganisationAccess.RequireAsync(db, currentUser, OrganisationType.Hospital, cancellationToken);
 
-        var catalogue = await DetectionMapping.LoadCatalogueAsync(db.Medicines.Where(m => m.OrganisationId == organisationId), cancellationToken);
+        var catalogue = await DetectionMapping.LoadCatalogueAsync(db.Medicines.Where(m => m.OrganisationId == organisationId && m.WithdrawnAt == null), cancellationToken);
         if (catalogue.Count < 2)
             throw new RequestValidationException("Add at least two medicines to the catalogue before running a review.");
 
@@ -148,6 +153,7 @@ public class CatalogueReviewService(
             pair.Signals,
             pair.Reasons,
             pair.Status,
+            pair.Version,
             pair.Decisions
                 .OrderByDescending(d => d.DecidedAt)
                 .Select(d => new DecisionHistoryItem(
@@ -175,13 +181,28 @@ public class CatalogueReviewService(
         if (pair is null)
             return false;
 
+        if (input.ExpectedVersion is { } expected && expected != pair.Version)
+            throw new ConcurrencyConflictException(StaleDecisionMessage);
+
         var previousStatus = pair.Status;
         pair.RecordDecision(currentUser.UserId!, input.Outcome, input.Comment, input.Mitigation);
         audit.Record("Pair.Decided", nameof(LasaPair), pair.Id, $"{previousStatus} → {input.Outcome}.");
-        await db.SaveChangesAsync(cancellationToken);
+
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another decision was saved between loading the pair and saving this one.
+            throw new ConcurrencyConflictException(StaleDecisionMessage);
+        }
 
         return true;
     }
+
+    private const string StaleDecisionMessage =
+        "Someone else recorded a decision on this pair after you opened it. Your decision was not saved; review the latest decision and try again.";
 
     private IQueryable<CatalogueReview> Reviews() =>
         db.CatalogueReviews.AsNoTracking().Where(r => r.OrganisationId == currentUser.OrganisationId);

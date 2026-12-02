@@ -14,7 +14,7 @@ public enum CatalogueScope
 }
 
 public sealed record MedicineSummary(
-    int Id, string BrandName, string? DosageForm, string Composition, string? Manufacturer, bool IsReference);
+    int Id, string BrandName, string? DosageForm, string Composition, string? Manufacturer, bool IsReference, bool IsWithdrawn);
 
 public sealed record MedicineDetails(
     int Id,
@@ -24,6 +24,7 @@ public sealed record MedicineDetails(
     IReadOnlyList<Composition.Line> Ingredients,
     bool IsReference,
     DateTime CreatedAt,
+    DateTime? WithdrawnAt,
     ImportProvenance? Provenance);
 
 public sealed record ImportProvenance(int BatchId, string SourceName, string FileName, DateTime ImportedAt);
@@ -63,12 +64,14 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
                 m.DosageForm,
                 m.Manufacturer,
                 m.OrganisationId,
+                m.WithdrawnAt,
                 Lines = m.Ingredients.Select(i => new Composition.Line(i.Ingredient!.Name, i.Strength)).ToList()
             })
             .ToListAsync(cancellationToken);
 
         var items = rows
-            .Select(m => new MedicineSummary(m.Id, m.BrandName, m.DosageForm, Composition.Describe(m.Lines), m.Manufacturer, m.OrganisationId is null))
+            .Select(m => new MedicineSummary(
+                m.Id, m.BrandName, m.DosageForm, Composition.Describe(m.Lines), m.Manufacturer, m.OrganisationId is null, m.WithdrawnAt is not null))
             .ToList();
 
         return new PagedResult<MedicineSummary>(items, page, pageSize, total);
@@ -88,6 +91,7 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
                 m.Manufacturer,
                 m.OrganisationId,
                 m.CreatedAt,
+                m.WithdrawnAt,
                 m.ImportBatchId,
                 Lines = m.Ingredients.Select(i => new Composition.Line(i.Ingredient!.Name, i.Strength)).ToList()
             })
@@ -105,7 +109,7 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
 
         return new MedicineDetails(
             medicine.Id, medicine.BrandName, medicine.DosageForm, medicine.Manufacturer,
-            medicine.Lines.OrderBy(l => l.Name).ToList(), medicine.OrganisationId is null, medicine.CreatedAt, provenance);
+            medicine.Lines.OrderBy(l => l.Name).ToList(), medicine.OrganisationId is null, medicine.CreatedAt, medicine.WithdrawnAt, provenance);
     }
 
     public async Task<int> AddMedicineAsync(NewMedicine input, CancellationToken cancellationToken = default)
@@ -117,13 +121,17 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
         if (error is not null)
             throw new RequestValidationException(error);
 
-        if (await IsDuplicateAsync(organisationId, input.BrandName, input.DosageForm, cancellationToken))
-            throw new RequestValidationException($"{input.BrandName.Trim()} ({input.DosageForm ?? "no dosage form"}) is already in this catalogue.");
+        if (await FindDuplicateAsync(organisationId, input.BrandName, input.DosageForm, cancellationToken) is { } existing)
+        {
+            throw new RequestValidationException(existing.WithdrawnAt is null
+                ? $"{input.BrandName.Trim()} ({input.DosageForm ?? "no dosage form"}) is already in this catalogue."
+                : $"{input.BrandName.Trim()} ({input.DosageForm ?? "no dosage form"}) is in this catalogue but withdrawn; restore it instead.");
+        }
 
         var ingredients = await ResolveIngredientsAsync(input.Ingredients.Select(i => i.Name), cancellationToken);
         var medicine = BuildMedicine(input.BrandName, input.DosageForm, input.Manufacturer, input.Ingredients, ingredients, organisationId, null);
 
-        await db.ExecuteInTransactionAsync(async token =>
+        await SaveCatalogueChangeAsync(async token =>
         {
             db.Medicines.Add(medicine);
             await db.SaveChangesAsync(token);
@@ -132,6 +140,31 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
         }, cancellationToken);
 
         return medicine.Id;
+    }
+
+    /// <summary>
+    /// Withdraws a medicine from (or restores it to) the caller's editable catalogue.
+    /// Returns false when it does not exist or is not in a catalogue the caller can edit.
+    /// </summary>
+    public async Task<bool> SetWithdrawnAsync(int id, bool withdrawn, CancellationToken cancellationToken = default)
+    {
+        var organisationId = await TargetOrganisationAsync(cancellationToken);
+        var medicine = await db.Medicines.SingleOrDefaultAsync(m => m.Id == id && m.OrganisationId == organisationId, cancellationToken);
+        if (medicine is null)
+            return false;
+
+        if (withdrawn == medicine.WithdrawnAt is not null)
+            return true;
+
+        if (withdrawn)
+            medicine.Withdraw();
+        else
+            medicine.Restore();
+
+        audit.Record(withdrawn ? "Medicine.Withdrawn" : "Medicine.Restored", nameof(Medicine), medicine.Id,
+            $"{medicine.BrandName} {(withdrawn ? "withdrawn from" : "restored to")} the {ScopeName(organisationId)} catalogue.");
+        await db.SaveChangesAsync(cancellationToken);
+        return true;
     }
 
     /// <summary>
@@ -149,6 +182,12 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
         using var reader = new StreamReader(csv);
         var parsed = await CatalogueCsvParser.ParseAsync(reader, cancellationToken);
         var problems = parsed.Problems.ToList();
+
+        // A file that cannot be read at all (empty, wrong header) is rejected rather than
+        // recorded as an import batch of nothing.
+        var fileProblem = problems.FirstOrDefault(p => !p.StartsWith("Line ", StringComparison.Ordinal) && !p.StartsWith("Only the first", StringComparison.Ordinal));
+        if (parsed.Rows.Count == 0 && fileProblem is not null)
+            throw new RequestValidationException(fileProblem);
 
         // Skip rows already in the catalogue or repeated within the file.
         var existing = await InScope(organisationId is null ? CatalogueScope.Reference : CatalogueScope.Organisation)
@@ -169,7 +208,7 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
         var batch = new ImportBatch(sourceName, Path.GetFileName(fileName), organisationId, currentUser.UserId!);
         var rejectedCount = parsed.Rows.Count - rowsToImport.Count + parsed.Problems.Count(p => p.StartsWith("Line ", StringComparison.Ordinal));
 
-        await db.ExecuteInTransactionAsync(async token =>
+        await SaveCatalogueChangeAsync(async token =>
         {
             db.ImportBatches.Add(batch);
             await db.SaveChangesAsync(token);
@@ -223,15 +262,34 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
         return await OrganisationAccess.RequireAsync(db, currentUser, OrganisationType.Hospital, cancellationToken);
     }
 
-    private async Task<bool> IsDuplicateAsync(int? organisationId, string brandName, string? dosageForm, CancellationToken cancellationToken)
+    private async Task<(string BrandName, DateTime? WithdrawnAt)?> FindDuplicateAsync(
+        int? organisationId, string brandName, string? dosageForm, CancellationToken cancellationToken)
     {
         var key = CatalogueKey(brandName, dosageForm);
         var sameName = await InScope(organisationId is null ? CatalogueScope.Reference : CatalogueScope.Organisation)
             .Where(m => m.BrandName == brandName.Trim())
-            .Select(m => new { m.BrandName, m.DosageForm })
+            .Select(m => new { m.BrandName, m.DosageForm, m.WithdrawnAt })
             .ToListAsync(cancellationToken);
 
-        return sameName.Any(m => CatalogueKey(m.BrandName, m.DosageForm) == key);
+        return sameName
+            .Where(m => CatalogueKey(m.BrandName, m.DosageForm) == key)
+            .Select(m => ((string, DateTime?)?)(m.BrandName, m.WithdrawnAt))
+            .FirstOrDefault();
+    }
+
+    // The duplicate checks above cannot see a concurrent request that is adding the same
+    // product or ingredient; the unique indexes catch that, and the caller is told to retry.
+    private async Task SaveCatalogueChangeAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.ExecuteInTransactionAsync(work, cancellationToken);
+        }
+        catch (DbUpdateException ex) when (db.IsUniqueConstraintViolation(ex))
+        {
+            throw new ConcurrencyConflictException(
+                "The catalogue was changed by another request at the same time (for example a duplicate entry). Nothing was saved; check the catalogue and try again.");
+        }
     }
 
     /// <summary>Finds existing ingredients by canonical name and creates the missing ones.</summary>

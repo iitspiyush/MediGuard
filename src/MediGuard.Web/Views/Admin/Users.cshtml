@@ -1,4 +1,4 @@
-@model IReadOnlyList<UserListItem>
+@model IReadOnlyList<MediGuard.Infrastructure.Identity.UserSummary>
 @{
     ViewData["Title"] = "Users";
 }
@@ -6,8 +6,9 @@
     <h1 class="h3 mb-0">Users</h1>
     <a class="btn btn-primary" asp-action="CreateUser">Add user</a>
 </div>
+<div class="table-responsive">
 <table class="table">
-    <thead><tr><th>Name</th><th>Email</th><th>Organisation</th><th>Roles</th><th></th></tr></thead>
+    <thead><tr><th>Name</th><th>Email</th><th>Organisation</th><th>Roles</th><th>Status</th><th></th></tr></thead>
     <tbody>
     @foreach (var user in Model)
     {
@@ -16,8 +17,21 @@
             <td>@user.Email</td>
             <td>@(user.Organisation ?? "Platform")</td>
             <td>@string.Join(", ", user.Roles)</td>
-            <td>@if (user.IsLockedOut) { <span class="badge text-bg-warning">Locked out</span> }</td>
+            <td>
+                @if (user.IsDisabled) { <span class="badge text-bg-secondary">Disabled</span> }
+                else if (user.IsLockedOut) { <span class="badge text-bg-warning">Locked out</span> }
+                else { <span class="badge text-bg-success">Active</span> }
+            </td>
+            <td class="text-end">
+                @if (user.Organisation is not null)
+                {
+                    <form method="post" asp-action="@(user.IsDisabled ? "EnableUser" : "DisableUser")" asp-route-id="@user.Id">
+                        <button type="submit" class="btn btn-sm @(user.IsDisabled ? "btn-outline-success" : "btn-outline-danger")">@(user.IsDisabled ? "Enable" : "Disable")</button>
+                    </form>
+                }
+            </td>
         </tr>
     }
     </tbody>
 </table>
+</div>
