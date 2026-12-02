@@ -26,7 +26,8 @@ public sealed record PairSummary(
     bool SoundsAlike,
     PairStatus Status);
 
-public sealed record ReviewDetails(ReviewSummary Summary, string RequestedBy, IReadOnlyList<PairSummary> Pairs);
+/// <summary>A review with one page of its pairs (filtered by status when one is given), highest score first.</summary>
+public sealed record ReviewDetails(ReviewSummary Summary, string RequestedBy, PagedResult<PairSummary> Pairs);
 
 public sealed record PairMedicine(int Id, string BrandName, string? DosageForm, string Composition, string? Manufacturer);
 
@@ -96,8 +97,16 @@ public class CatalogueReviewService(
     }
 
     /// <summary>Null when the review does not exist or belongs to another organisation.</summary>
-    public async Task<ReviewDetails?> GetAsync(int reviewId, PairStatus? status, CancellationToken cancellationToken = default)
+    public const int MaxPageSize = 200;
+
+    public Task<ReviewDetails?> GetAsync(int reviewId, PairStatus? status, CancellationToken cancellationToken = default) =>
+        GetAsync(reviewId, status, 1, MaxPageSize, cancellationToken);
+
+    public async Task<ReviewDetails?> GetAsync(int reviewId, PairStatus? status, int page, int pageSize, CancellationToken cancellationToken = default)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
+
         var review = await Reviews()
             .Where(r => r.Id == reviewId)
             .Select(r => new
@@ -113,17 +122,24 @@ public class CatalogueReviewService(
         if (review is null)
             return null;
 
-        var pairs = await db.LasaPairs
+        var pairQuery = db.LasaPairs
             .AsNoTracking()
-            .Where(p => p.CatalogueReviewId == reviewId && (status == null || p.Status == status))
+            .Where(p => p.CatalogueReviewId == reviewId && (status == null || p.Status == status));
+
+        var total = await pairQuery.CountAsync(cancellationToken);
+        var pairs = await pairQuery
             .OrderByDescending(p => p.Signals.Score)
+            .ThenBy(p => p.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(p => new PairSummary(
                 p.Id, p.FirstMedicine!.BrandName, p.SecondMedicine!.BrandName, p.Signals.Score,
                 p.Signals.LooksAlike, p.Signals.SoundsAlike, p.Status))
             .ToListAsync(cancellationToken);
 
         var names = await users.GetDisplayNamesAsync([review.RequestedByUserId], cancellationToken);
-        return new ReviewDetails(review.Summary, names.GetValueOrDefault(review.RequestedByUserId, "Unknown user"), pairs);
+        return new ReviewDetails(
+            review.Summary, names.GetValueOrDefault(review.RequestedByUserId, "Unknown user"), new PagedResult<PairSummary>(pairs, page, pageSize, total));
     }
 
     /// <summary>Null when the pair does not exist or belongs to another organisation.</summary>

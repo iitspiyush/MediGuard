@@ -10,25 +10,41 @@ using Microsoft.EntityFrameworkCore;
 namespace MediGuard.Web.Infrastructure;
 
 /// <summary>
-/// Development start-up: applies migrations, creates roles, an administrator and, when
-/// enabled, demo organisations, users and an illustrative catalogue. Credentials come from
-/// configuration (user-secrets), never from source code.
+/// Start-up initialisation for every environment:
+/// <list type="bullet">
+/// <item>applies migrations when <c>Database:MigrateOnStartup</c> is true (on in Development;
+/// production deployments normally apply them as a release step instead);</item>
+/// <item>creates the roles and, when <c>Seed:AdminEmail</c> and <c>Seed:AdminPassword</c> are set,
+/// the first platform administrator;</item>
+/// <item>when <c>Seed:DemoData</c> is true outside Production, demo organisations, users and an
+/// illustrative catalogue.</item>
+/// </list>
+/// Credentials come from configuration (user-secrets or environment variables), never from source code.
 /// </summary>
 public static class DatabaseSeeder
 {
     private const string DemoSource = "MediGuard demo dataset, illustrative and not an official registry";
 
-    public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration, ILogger logger)
+    public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration, IHostEnvironment environment, ILogger logger)
     {
         await using var scope = services.CreateAsyncScope();
         var provider = scope.ServiceProvider;
         var db = provider.GetRequiredService<MediGuardDbContext>();
 
         // Migrations target SQL Server; other providers (SQLite in tests) build the schema from the model.
-        if (db.Database.IsSqlServer())
-            await db.Database.MigrateAsync();
-        else
+        if (!db.Database.IsSqlServer())
+        {
             await db.Database.EnsureCreatedAsync();
+        }
+        else if (configuration.GetValue<bool>("Database:MigrateOnStartup"))
+        {
+            await db.Database.MigrateAsync();
+        }
+        else if ((await db.Database.GetPendingMigrationsAsync()).Any())
+        {
+            throw new InvalidOperationException(
+                "The database has pending migrations. Apply them (see README, 'Deployment') or set Database:MigrateOnStartup to true.");
+        }
 
         var roleManager = provider.GetRequiredService<RoleManager<IdentityRole>>();
         foreach (var role in Roles.All)
@@ -41,9 +57,18 @@ public static class DatabaseSeeder
         var seed = configuration.GetSection("Seed");
 
         var admin = await EnsureUserAsync(userManager, logger, seed["AdminEmail"], seed["AdminPassword"], "Platform Administrator", null, Roles.Administrator);
+        if (admin is null && !await userManager.Users.AnyAsync())
+            logger.LogWarning("No users exist and Seed:AdminEmail/Seed:AdminPassword are not set, so nobody can sign in.");
 
         if (!seed.GetValue<bool>("DemoData") || admin is null)
             return;
+
+        // Demo accounts share one known password; they must never exist in production.
+        if (environment.IsProduction())
+        {
+            logger.LogWarning("Seed:DemoData is ignored in Production.");
+            return;
+        }
 
         var demoPassword = seed["DemoPassword"];
         if (string.IsNullOrWhiteSpace(demoPassword))

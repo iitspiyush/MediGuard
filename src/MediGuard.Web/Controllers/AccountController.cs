@@ -3,6 +3,8 @@ using MediGuard.Web.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using MediGuard.Web.Infrastructure;
 
 namespace MediGuard.Web.Controllers;
 
@@ -11,7 +13,7 @@ public class AccountController(SignInManager<ApplicationUser> signInManager, ILo
     [AllowAnonymous]
     public IActionResult Login(string? returnUrl = null) => View(new LoginViewModel { ReturnUrl = returnUrl });
 
-    [AllowAnonymous, HttpPost]
+    [AllowAnonymous, HttpPost, EnableRateLimiting(RateLimits.SignIn)]
     public async Task<IActionResult> Login(LoginViewModel model)
     {
         if (!ModelState.IsValid)

@@ -3,6 +3,7 @@ using MediGuard.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace MediGuard.Web.Api;
 
@@ -13,7 +14,7 @@ public class AuthApiController(SignInManager<ApplicationUser> signInManager, ILo
     /// Exchanges credentials for a bearer token (valid for one hour). Send it as
     /// "Authorization: Bearer {accessToken}" on other API calls.
     /// </summary>
-    [AllowAnonymous, HttpPost("token")]
+    [AllowAnonymous, HttpPost("token"), EnableRateLimiting(RateLimits.SignIn)]
     public async Task<IActionResult> Token(TokenRequest request)
     {
         // The bearer handler writes the token response itself when sign-in succeeds.

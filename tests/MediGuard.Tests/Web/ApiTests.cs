@@ -114,7 +114,7 @@ public class ApiTests(MediGuardWebFactory factory) : IClassFixture<MediGuardWebF
             JsonDocument.Parse(json).RootElement.GetProperty("summary").GetProperty("status").GetString() is "Completed" or "Failed");
         var review = JsonDocument.Parse(completed).RootElement;
         Assert.Equal("Completed", review.GetProperty("summary").GetProperty("status").GetString());
-        var pairs = review.GetProperty("pairs");
+        var pairs = review.GetProperty("pairs").GetProperty("items");
         var pairId = pairs.EnumerateArray()
             .First(p => p.GetProperty("firstBrandName").GetString() == "Dolo 650" && p.GetProperty("secondBrandName").GetString() == "Dolo 500")
             .GetProperty("id").GetInt32();

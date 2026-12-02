@@ -30,9 +30,11 @@ public class ReviewsController(CatalogueReviewService reviews) : Controller
         }
     }
 
-    public async Task<IActionResult> Details(int id, PairStatus? status, CancellationToken cancellationToken)
+    private const int PairsPerPage = 50;
+
+    public async Task<IActionResult> Details(int id, PairStatus? status, int page = 1, CancellationToken cancellationToken = default)
     {
-        var review = await reviews.GetAsync(id, status, cancellationToken);
+        var review = await reviews.GetAsync(id, status, page, PairsPerPage, cancellationToken);
         return review is null ? NotFound() : View(new ReviewDetailsViewModel(review, status));
     }
 

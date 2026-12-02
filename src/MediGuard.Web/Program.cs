@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
 using MediGuard.Application;
 using MediGuard.Application.Reviews;
 using MediGuard.Detection;
@@ -19,6 +20,18 @@ builder.Services.AddSingleton<ReviewQueueSignal>();
 builder.Services.AddSingleton<IReviewQueue>(provider => provider.GetRequiredService<ReviewQueueSignal>());
 builder.Services.AddHostedService<CatalogueReviewWorker>();
 
+builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+
+// Password guessing is limited per account by lockout; this also limits it per client address.
+var signInAttemptsPerMinute = builder.Configuration.GetValue("Security:SignInAttemptsPerMinute", 10);
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy(RateLimits.SignIn, context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = signInAttemptsPerMinute, Window = TimeSpan.FromMinutes(1) }));
+});
+
 builder.Services
     .AddControllersWithViews(options =>
     {
@@ -30,35 +43,45 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    await DatabaseSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
-}
-else
-{
-    app.UseHsts();
-}
+await DatabaseSeeder.SeedAsync(app.Services, app.Configuration, app.Environment, app.Logger);
 
-app.UseExceptionHandler("/Home/Error");
-// Friendly status pages for the browser UI; API clients get bare status codes and problem details.
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
+
+// Unhandled errors: API clients get RFC 7807 problem details, browsers the error page.
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments("/api"),
+    branch => branch.UseExceptionHandler());
 app.UseWhen(
     context => !context.Request.Path.StartsWithSegments("/api"),
-    branch => branch.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}"));
+    branch =>
+    {
+        branch.UseExceptionHandler("/Home/Error");
+        branch.UseStatusCodePagesWithReExecute("/Home/StatusCode", "?code={0}");
+    });
 
 app.Use(async (context, next) =>
 {
-    context.Response.Headers.XContentTypeOptions = "nosniff";
-    context.Response.Headers.XFrameOptions = "DENY";
-    context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    var headers = context.Response.Headers;
+    headers.XContentTypeOptions = "nosniff";
+    headers.XFrameOptions = "DENY";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    // Scripts only from this site (no inline script); inline style attributes are allowed for
+    // the signal bars, and data: images for Bootstrap's form icons.
+    headers.ContentSecurityPolicy =
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
     await next();
 });
 
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthChecks("/health").AllowAnonymous().DisableRateLimiting();
 app.MapStaticAssets().AllowAnonymous();
 app.MapControllerRoute(
         name: "default",

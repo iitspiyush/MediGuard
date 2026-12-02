@@ -46,6 +46,18 @@
     {
       "key": "pairId",
       "value": ""
+    },
+    {
+      "key": "matchId",
+      "value": ""
+    },
+    {
+      "key": "matchVersion",
+      "value": ""
+    },
+    {
+      "key": "pairVersion",
+      "value": ""
     }
   ],
   "item": [
@@ -201,7 +213,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('created', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('screeningId', pm.response.json().id);"
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('screeningId', body.id);",
+                  "if (body.matches.length) {",
+                  "  pm.collectionVariables.set('matchId', body.matches[0].id);",
+                  "  pm.collectionVariables.set('matchVersion', body.matches[0].version);",
+                  "}"
                 ]
               }
             }
@@ -241,6 +258,49 @@
               ]
             }
           }
+        },
+        {
+          "name": "Assess a match",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/screenings/matches/{{matchId}}/decisions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "screenings",
+                "matches",
+                "{{matchId}}",
+                "decisions"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"Concern\",\n  \"comment\": \"Same first syllable as an existing antihypertensive\",\n  \"expectedVersion\": \"{{matchVersion}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('assessment recorded', () => pm.response.to.have.status(200));",
+                  "const match = pm.response.json().matches.find(m => m.id == pm.collectionVariables.get('matchId'));",
+                  "pm.test('match is a concern', () => pm.expect(match.assessment).to.eql('Concern'));",
+                  "pm.collectionVariables.set('matchVersion', match.version);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -248,7 +308,7 @@
       "name": "Catalogue review (hospital)",
       "item": [
         {
-          "name": "Run a review (pharmacist)",
+          "name": "Request a review (pharmacist)",
           "request": {
             "method": "POST",
             "header": [],
@@ -269,10 +329,49 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('created', () => pm.response.to.have.status(201));",
+                  "pm.test('queued', () => pm.response.to.have.status(202));",
+                  "pm.collectionVariables.set('reviewId', pm.response.json().summary.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get review (send again until Completed)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reviews/{{reviewId}}?page=1&pageSize=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reviews",
+                "{{reviewId}}"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "50"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
                   "const body = pm.response.json();",
-                  "pm.collectionVariables.set('reviewId', body.summary.id);",
-                  "if (body.pairs.length) pm.collectionVariables.set('pairId', body.pairs[0].id);"
+                  "pm.test('review finished', () => pm.expect(body.summary.status).to.be.oneOf(['Completed']));",
+                  "if (body.pairs.items.length) pm.collectionVariables.set('pairId', body.pairs.items[0].id);"
                 ]
               }
             }
@@ -335,7 +434,19 @@
                 "{{pairId}}"
               ]
             }
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('ok', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('pairVersion', pm.response.json().version);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Record a decision",
@@ -361,7 +472,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"outcome\": \"Confirmed\",\n  \"comment\": \"Both stocked in the same ward\",\n  \"mitigation\": \"Tall Man lettering on shelf labels\"\n}"
+              "raw": "{\n  \"outcome\": \"Confirmed\",\n  \"comment\": \"Both stocked in the same ward\",\n  \"mitigation\": \"Tall Man lettering on shelf labels\",\n  \"expectedVersion\": \"{{pairVersion}}\"\n}"
             }
           },
           "event": [

@@ -25,7 +25,7 @@ public class CatalogueReviewServiceTests : IDisposable
     {
         var reviewId = await _harness.RunReviewAsync(_harness.City);
         var review = await _harness.Reviews(_harness.City).GetAsync(reviewId, null, _ct);
-        return (reviewId, Assert.Single(review!.Pairs));
+        return (reviewId, Assert.Single(review!.Pairs.Items));
     }
 
     [Fact]
@@ -60,8 +60,8 @@ public class CatalogueReviewServiceTests : IDisposable
 
         var confirmedOnly = await _harness.Reviews(_harness.City).GetAsync(reviewId, PairStatus.Confirmed, _ct);
         var pendingOnly = await _harness.Reviews(_harness.City).GetAsync(reviewId, PairStatus.Pending, _ct);
-        Assert.Single(confirmedOnly!.Pairs);
-        Assert.Empty(pendingOnly!.Pairs);
+        Assert.Single(confirmedOnly!.Pairs.Items);
+        Assert.Empty(pendingOnly!.Pairs.Items);
 
         await using var context = _harness.Context(_harness.Admin);
         Assert.Single(await context.AuditEntries.Where(a => a.Action == "Pair.Decided" && a.EntityId == pair.Id.ToString()).ToListAsync(_ct));

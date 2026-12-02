@@ -10,6 +10,7 @@
         (null, "All"), (PairStatus.Pending, "Pending"), (PairStatus.Confirmed, "Confirmed"),
         (PairStatus.NeedsDiscussion, "Needs discussion"), (PairStatus.Dismissed, "Dismissed")
     };
+    string Link(int page) => Url.Action("Details", new { id = summary.Id, status = Model.StatusFilter, page })!;
 }
 <h1 class="h3">Review requested @summary.RequestedAt.ToString("d MMM yyyy HH:mm") UTC <partial name="_ReviewRunStatus" model="summary.Status" /></h1>
 @switch (summary.Status)
@@ -38,7 +39,7 @@
     }
 </ul>
 
-@if (Model.Review.Pairs.Count == 0)
+@if (Model.Review.Pairs.TotalCount == 0)
 {
     <p class="text-muted">No pairs to show.</p>
 }
@@ -48,7 +49,7 @@ else
     <table class="table table-hover">
         <thead><tr><th>Pair</th><th>Basis</th><th class="text-end">Score</th><th>Status</th><th></th></tr></thead>
         <tbody>
-        @foreach (var pair in Model.Review.Pairs)
+        @foreach (var pair in Model.Review.Pairs.Items)
         {
             <tr>
                 <td><strong>@pair.FirstBrandName</strong> / <strong>@pair.SecondBrandName</strong></td>
@@ -61,4 +62,5 @@ else
         </tbody>
     </table>
     </div>
+    <partial name="_Pager" model="(Model.Review.Pairs.Page, Model.Review.Pairs.TotalPages, (Func<int, string>)Link)" />
 }

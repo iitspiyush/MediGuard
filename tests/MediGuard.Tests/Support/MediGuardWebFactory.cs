@@ -1,22 +1,19 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using MediGuard.Infrastructure.Persistence;
-using MediGuard.Web.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace MediGuard.Tests.Support;
 
 /// <summary>
-/// Runs the real web application against an in-memory SQLite database seeded by the
-/// application's own development seeder, with a password generated for this test run.
+/// Runs the real web application against an in-memory SQLite database, seeded by the
+/// application's own start-up seeder with a password generated for this test run.
 /// </summary>
 public sealed partial class MediGuardWebFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
@@ -37,7 +34,9 @@ public sealed partial class MediGuardWebFactory : WebApplicationFactory<Program>
         ["Seed:AdminEmail"] = AdminEmail,
         ["Seed:AdminPassword"] = Password,
         ["Seed:DemoPassword"] = Password,
-        ["Seed:DemoData"] = "true"
+        ["Seed:DemoData"] = "true",
+        // Tests sign in far more often than a person would; the limit itself is tested separately.
+        ["Security:SignInAttemptsPerMinute"] = "10000"
     };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -57,10 +56,16 @@ public sealed partial class MediGuardWebFactory : WebApplicationFactory<Program>
 
     public async ValueTask InitializeAsync()
     {
+        // Open before the host starts: the app creates and seeds the schema on start-up.
         await _connection.OpenAsync();
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings).Build();
-        await DatabaseSeeder.SeedAsync(Services, configuration, NullLogger.Instance);
+        _ = Services;
     }
+
+    /// <summary>
+    /// Simulates losing the database while the app runs: the in-memory database disappears
+    /// and the next connection finds an empty one without the schema.
+    /// </summary>
+    public void LoseDatabase() => _connection.Close();
 
     public HttpClient CreateBrowser() =>
         CreateClient(new WebApplicationFactoryClientOptions

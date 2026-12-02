@@ -45,6 +45,7 @@ Audit of commit `f000270` (2 December 2026). Every finding below was checked aga
 | M10 | Sound keys are stored in 200-character columns, but a long name can produce a longer key, which would make the save fail. | Stored keys are truncated to the column length (they are for display only). |
 | M11 | `UnauthorizedAccessException` from services surfaced as HTTP 500 in the MVC interface. | Mapped to 403 for pages as it already was for the API. |
 | M12 | No health endpoint for load balancers or monitoring. | `/health` checks database connectivity. |
+| M13 | The review page listed every pair: a 5,000-medicine synthetic catalogue produced a 23 MB page (found in the SQL Server load test). | Pairs are paged (50 per page in the UI; `page`/`pageSize` in the API). |
 
 ### Low and documented
 

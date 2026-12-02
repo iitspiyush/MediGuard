@@ -49,8 +49,8 @@ public class BackgroundReviewTests : IDisposable
         var city = await _harness.RunReviewAsync(_harness.City);
         var district = await _harness.RunReviewAsync(_harness.District);
 
-        var cityPair = Assert.Single((await _harness.Reviews(_harness.City).GetAsync(city, null, _ct))!.Pairs);
-        var districtPair = Assert.Single((await _harness.Reviews(_harness.District).GetAsync(district, null, _ct))!.Pairs);
+        var cityPair = Assert.Single((await _harness.Reviews(_harness.City).GetAsync(city, null, _ct))!.Pairs.Items);
+        var districtPair = Assert.Single((await _harness.Reviews(_harness.District).GetAsync(district, null, _ct))!.Pairs.Items);
         Assert.StartsWith("Taxim", cityPair.FirstBrandName);
         Assert.StartsWith("Dolo", districtPair.FirstBrandName);
         Assert.Null(await _harness.Reviews(_harness.City).GetAsync(district, null, _ct));
@@ -115,6 +115,23 @@ public class BackgroundReviewTests : IDisposable
         }
 
         Assert.Contains("interrupted 3 times", (await SummaryAsync(_harness.City, id)).FailureReason);
+    }
+
+    [Fact]
+    public async Task Review_pairs_are_paged_highest_score_first()
+    {
+        await _harness.ImportAsync(_harness.City,
+            "BrandName,Ingredients,DosageForm\nTaxim 500,Cefotaxime 500 mg,Injection\nTaxim 250,Cefotaxime 250 mg,Injection\n");
+        var id = await _harness.RunReviewAsync(_harness.City);
+
+        var all = (await _harness.Reviews(_harness.City).GetAsync(id, null, _ct))!.Pairs;
+        var firstPage = (await _harness.Reviews(_harness.City).GetAsync(id, null, 1, 2, _ct))!.Pairs;
+        var secondPage = (await _harness.Reviews(_harness.City).GetAsync(id, null, 2, 2, _ct))!.Pairs;
+
+        Assert.True(all.TotalCount > 2);
+        Assert.Equal((2, all.TotalCount), (firstPage.Items.Count, firstPage.TotalCount));
+        Assert.Equal(all.Items.Take(4).Select(p => p.Id), firstPage.Items.Concat(secondPage.Items).Select(p => p.Id));
+        Assert.True(firstPage.Items[0].Score >= firstPage.Items[1].Score);
     }
 
     [Fact]

@@ -2,8 +2,8 @@
 
 An India-specific Look-Alike Sound-Alike (LASA) medicine name screening platform.
 
-- **Brand screening:** a pharmaceutical company submits a proposed brand name and gets an explainable report of similar existing names.
-- **Catalogue review:** a hospital analyses its own catalogue for confusable pairs and records reviewer decisions.
+- **Brand screening:** a pharmaceutical company submits a proposed brand name, gets an explainable report of similar existing names, and records its assessment of each match (Concern, Needs discussion, or Not a concern with a reason).
+- **Catalogue review:** a hospital analyses its own catalogue for confusable pairs in a background job and records reviewer decisions (Confirmed, Needs discussion, or Dismissed with a reason).
 
 MediGuard is a screening aid. Similarity scores are technical text-comparison signals, not probabilities of medication error, and nothing it produces is a clinical, regulatory or medical-safety decision.
 
@@ -41,7 +41,7 @@ Then run the app:
 dotnet run --project src/MediGuard.Web --launch-profile https
 ```
 
-In Development the app applies migrations and seeds:
+In Development the app applies migrations on start-up (`Database:MigrateOnStartup` is true in `appsettings.Development.json`) and seeds:
 
 - roles and the administrator `admin@mediguard.test`
 - two pharmaceutical companies and one hospital, with demo users sharing `Seed:DemoPassword`:
@@ -54,25 +54,83 @@ To apply migrations without running the app:
 dotnet ef database update -p src/MediGuard.Infrastructure -s src/MediGuard.Web
 ```
 
+## Deployment (non-Development)
+
+1. **Configure** through environment variables or a secret store, never `appsettings.json`:
+   - `ConnectionStrings__MediGuard`
+   - `Seed__AdminEmail` and `Seed__AdminPassword`, to create the first platform administrator on first start
+   - `AllowedHosts`, set to the site's host name
+   - `ASPNETCORE_ENVIRONMENT=Production`. Demo data is never created in Production, even if `Seed:DemoData` is set.
+2. **Apply migrations** as a release step before starting the new version:
+
+   ```bash
+   dotnet ef migrations bundle -p src/MediGuard.Infrastructure -s src/MediGuard.Web -o efbundle
+   ./efbundle --connection "<connection string>"
+   ```
+
+   The app refuses to start while migrations are pending, unless `Database:MigrateOnStartup` is true.
+3. **Publish and run** with `dotnet publish src/MediGuard.Web -c Release`. On every start the app creates any missing roles and, if configured, the first administrator.
+4. **Use the health check.** `GET /health` (anonymous) returns 200 `Healthy` when the database is reachable and has the schema, otherwise 503 `Unhealthy`. Point load-balancer and uptime checks at it.
+
+### Operational behaviour
+
+- **Catalogue reviews run in a background worker inside the app.**
+  - Queued runs live in the database, so they survive restarts.
+  - A run left Running by a stopped process is requeued after 30 minutes and failed after three attempts.
+  - Several instances can share the queue safely.
+- **Sign-in is rate-limited** per client address (`Security:SignInAttemptsPerMinute`, default 10) on the login form and `POST /api/auth/token`. Excess attempts get 429. Behind a reverse proxy, configure forwarded headers so the client address is real.
+- **Unhandled errors** return RFC 7807 problem details on `/api/*` and the error page elsewhere, without exception details. Details are written to the log with the request id.
+- **Disabled accounts.** Administrators can disable accounts. Browser sessions end within 5 minutes; an already-issued API token stays valid until it expires (at most 1 hour).
+
+### Backup and recovery
+
+Take full backups with checksums. This was verified against the Docker SQL Server 2022 container: a restored copy matched the original row for row and passed `DBCC CHECKDB`.
+
+```sql
+BACKUP DATABASE MediGuard TO DISK = N'/var/opt/mssql/backup/MediGuard.bak' WITH INIT, CHECKSUM, COMPRESSION;
+RESTORE VERIFYONLY FROM DISK = N'/var/opt/mssql/backup/MediGuard.bak' WITH CHECKSUM;
+-- Test a restore under another name, compare, then drop it:
+RESTORE DATABASE MediGuard_RestoreCheck FROM DISK = N'/var/opt/mssql/backup/MediGuard.bak'
+  WITH MOVE N'MediGuard' TO N'/var/opt/mssql/data/MediGuard_RestoreCheck.mdf',
+       MOVE N'MediGuard_log' TO N'/var/opt/mssql/data/MediGuard_RestoreCheck_log.ldf', CHECKSUM;
+DBCC CHECKDB (MediGuard_RestoreCheck) WITH NO_INFOMSGS;
+```
+
+For point-in-time recovery, use the FULL recovery model with scheduled log backups, and copy backup files off the database host.
+
+**Recovering from a failed import or review.**
+- **Imports:** an import is one transaction, so a failure leaves the catalogue unchanged.
+- **Reviews:** a failed review keeps its status and reason, and a new one can be requested straight away.
+
 ## Roles and data isolation
 
 | Role | Organisation | Can |
 |---|---|---|
-| Administrator | none (platform) | manage organisations, users and the reference catalogue; read the audit log |
-| BrandScreener | pharmaceutical company | screen proposed names and read their own organisation's reports |
-| Pharmacist | hospital | maintain the hospital catalogue, run reviews, record decisions |
+| Administrator | none (platform) | manage organisations, users (create, disable, enable) and the reference catalogue; read the audit log |
+| BrandScreener | pharmaceutical company | screen proposed names, assess matches and read their own organisation's reports |
+| Pharmacist | hospital | maintain the hospital catalogue (add, import, withdraw/restore), request reviews, record decisions |
 | Reviewer | hospital | record decisions on flagged pairs |
 
-Policies check both the role and the organisation type. EF Core global query filters scope every private record (screenings, hospital catalogues, reviews, pairs and decisions) to the signed-in user's organisation, and services re-check access. Records that belong to another organisation return 404.
+Policies check both the role and the organisation type, and application services check again: hiding a button is never the only protection. EF Core global query filters scope every private record (screenings, hospital catalogues, reviews, pairs and decisions) to the signed-in user's organisation, and services re-check access. Records that belong to another organisation return 404.
 
 ## Detection in brief
 
 1. **Normalize:** remove strengths, bare numbers and dosage-form words (`Dolo-650 Tablet` → `DOLO`), but keep modifiers such as `SR`, `DUO` and `D`.
 2. **Look-alike:** the mean of Levenshtein, Jaro-Winkler and character-bigram (Dice) similarity.
-3. **Sound-alike:** sound keys built from rules for Indian brand spellings and Indian English speech (PH/F, soft C, V/W, Z/J, aspirated consonants, EE/OO), compared with Levenshtein similarity.
-4. **Rank:** score = max(look-alike, sound-alike). Matches at or above `Detection:MinimumScore` (default 0.70, a review-workload cut-off rather than a validated threshold) are reported.
+3. **Sound-alike:** sound keys built from rules for Indian brand spellings and Indian English speech (PH/F, soft C, V/W, Z/J, aspirated consonants, EE/OO; single-letter words such as the "H" in "Telma-H" spoken as letter names), compared with Levenshtein similarity.
+4. **Rank:** score = max(look-alike, sound-alike). Screening lists names at or above `Detection:ScreeningMinimumScore` (0.60, at most 20 names); catalogue review flags pairs at or above `Detection:ReviewMinimumScore` (0.65). These are review-workload cut-offs chosen on a published-pair benchmark, not validated risk thresholds.
 5. **Explain:** plain-language reasons covering shared prefixes and suffixes, sound keys, shared or differing ingredients, dosage form and strength.
-6. **Block:** catalogue review only compares pairs that share a first letter, a first sound, or two bigrams.
+6. **Block:** catalogue review only compares pairs that share a first letter, a first sound, or two bigrams (no flagged pair is lost on the benchmark), and runs the comparisons in parallel.
+
+Withdrawn medicines are excluded from new screenings and reviews. Strengths are compared after converting mass units ("1 g" = "1000 mg").
+
+**Evaluation.**
+- **Data:** 38 published Indian LASA pairs (Naik et al. 2009).
+- **Catalogue review (0.65):** recall 0.76, precision at least 0.83.
+- **Screening:** the published partner appears in the top 10 for 96% of queries.
+- **Details:** `docs/detection-evaluation.md`. Reproduce the figures with `dotnet run benchmarks/evaluate.cs`.
+
+The technical audit is in `docs/audit.md`.
 
 ## API
 
@@ -85,10 +143,20 @@ All endpoints except `POST /api/auth/token` require `Authorization: Bearer <acce
 | GET | `/api/medicines/{id}` | signed in |
 | GET, POST | `/api/screenings` | BrandScreener |
 | GET | `/api/screenings/{id}` | BrandScreener |
-| GET | `/api/reviews`, `/api/reviews/{id}?status=` | Pharmacist or Reviewer |
-| POST | `/api/reviews` | Pharmacist |
+| POST | `/api/screenings/matches/{id}/decisions` | BrandScreener |
+| GET | `/api/reviews`, `/api/reviews/{id}?status=&page=&pageSize=` | Pharmacist or Reviewer |
+| POST | `/api/reviews` (202 Accepted; poll the Location until `summary.status` is `Completed` or `Failed`) | Pharmacist |
 | GET | `/api/pairs/{id}` | Pharmacist or Reviewer |
 | POST | `/api/pairs/{id}/decisions` | Pharmacist or Reviewer |
+
+Errors use problem details:
+- **400:** validation failure.
+- **403:** wrong role or organisation.
+- **404:** missing, or belongs to another organisation.
+- **409:** the record changed since you read it.
+- **429:** too many sign-in attempts.
+
+Decisions accept an optional `expectedVersion` (the `version` returned with the pair or match). When it is sent, a decision made from an outdated view is refused with 409 instead of overwriting someone else's decision.
 
 Import `postman/MediGuard.postman_collection.json` into Postman, set the `email` and `password` collection variables, then run **Get token** first.
 
@@ -100,7 +168,7 @@ Dolo 650,Paracetamol 650 mg,Tablet,
 Augmentin 625 Duo,"Amoxicillin 500 mg + Clavulanic Acid 125 mg",Tablet,
 ```
 
-`BrandName` and `Ingredients` are required. Ingredients are separated by `+` or `;`. Each import is recorded as an import batch (source, file, user, time, rejected rows) and linked to every medicine it created.
+`BrandName` and `Ingredients` are required. A file that cannot be read (empty, or missing those columns) is rejected without being recorded; otherwise valid rows are imported in one transaction and invalid or duplicate rows are listed. Ingredients are separated by `+` or `;`. Each import is recorded as an import batch (source, file, user, time, rejected rows) and linked to every medicine it created.
 
 ## Tests
 
