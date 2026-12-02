@@ -56,3 +56,25 @@ Audit of commit `f000270` (2 December 2026). Every finding below was checked aga
 | L3 | Bearer tokens remain valid for up to one hour after an account is disabled (the bearer handler does not re-check the security stamp). | Documented; token lifetime kept at one hour. |
 | L4 | `AllowedHosts` is `*`. | Must be set per deployment; documented in the README. |
 | L5 | The 55-pair list in Paramathma 2015 could not be extracted (glyph-encoded PDF), so the benchmark has 38 pairs. | Documented in the evaluation. |
+
+## Verification (3 December 2026)
+
+| Check | Result |
+|---|---|
+| Automated tests (`dotnet test`) | 237 passed, 0 failed, run twice in a row with the same result; 0 build warnings. Up from 184 before the audit; no existing test was changed to accept wrong behaviour. Tests changed because the intended behaviour changed: review runs are queued (202 Accepted, then completed), API review pairs are paged, and detector options are split into two cut-offs. |
+| Detection benchmark | See `docs/detection-evaluation.md`: review cut-off recall 0.76 / precision ≥ 0.83; screening Recall@10 0.96. Guarded by regression tests. |
+| Migrations on SQL Server 2022 | All three new migrations applied on start-up against the Docker SQL Server. Existing reviews migrated as Completed with their original times, existing matches as Pending, and existing screenings record the 0.70 cut-off they ran at. The unique catalogue index is unfiltered. |
+| Backup and restore | Checksummed backup verified, restored under another name, row counts identical (118 medicines, 13 pairs, 11 audit entries, 5 users), `DBCC CHECKDB` clean, restore copy dropped. |
+| Load (SQL Server, through the real pages) | 5,000-row CSV import in 2.3 s. A background review of 5,000 synthetic medicines completed in 30 s while the site stayed responsive, flagging 52,783 pairs because the synthetic names share few syllables. That led to M13. |
+| Browser, all four roles | Screening with assessments, including a refused "not a concern" without a reason. Status tracking in the history. Withdrawing a medicine and seeing it excluded from the next review. A queued review refreshing to Completed. A reviewer decision refused as outdated after a colleague's decision. Admin user list and audit log. No console errors under the Content Security Policy. |
+
+## Remaining limitations
+
+| Item | Why it remains |
+|---|---|
+| Benchmark size (38 positives, one source) | Paramathma 2015 could not be extracted. A larger, independently labelled Indian set is needed before tuning further; more tuning on 38 pairs would overfit. |
+| Rhyme and handwriting confusions (Allegra/Viagra, Paxil/Plavix, Lasix/Lenex) | Edit-distance measures do not capture them. A suffix/rhyme signal is the natural next step but must be validated on new data. |
+| Ingredient salt forms ("Amlodipine Besylate" vs "Amlodipine") | Needs a curated salt-to-base mapping source. |
+| Bearer tokens stay valid up to 1 hour after an account is disabled | The bearer handler does not re-check the security stamp; a server-side token revocation list would be a new component. |
+| Postman collection | Updated for the new flows and checked against the API tests' requests, but not executed inside Postman/Newman in this environment. |
+| Load-test data | The "Load Test Hospital" (5,000 synthetic medicines, 52,783 pairs) remains in the local development database; delete it or recreate the database if it is not wanted. |
