@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<CatalogueService>();
         services.AddScoped<ScreeningService>();
         services.AddScoped<CatalogueReviewService>();
+        services.AddScoped<CatalogueReviewProcessor>();
         services.AddScoped<OrganisationService>();
 
         return services;

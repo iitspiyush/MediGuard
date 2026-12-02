@@ -107,8 +107,14 @@ public class ApiTests(MediGuardWebFactory factory) : IClassFixture<MediGuardWebF
         var pharmacist = await ApiClientAsync(MediGuardWebFactory.CityPharmacist);
 
         var run = await pharmacist.PostAsync("/api/reviews", null, _ct);
-        Assert.Equal(HttpStatusCode.Created, run.StatusCode);
-        var pairs = (await run.Content.ReadFromJsonAsync<JsonElement>(_ct)).GetProperty("pairs");
+        Assert.Equal(HttpStatusCode.Accepted, run.StatusCode);
+        var reviewPath = run.Headers.Location!.PathAndQuery;
+
+        var completed = await MediGuardWebFactory.WaitUntilAsync(pharmacist, reviewPath, json =>
+            JsonDocument.Parse(json).RootElement.GetProperty("summary").GetProperty("status").GetString() is "Completed" or "Failed");
+        var review = JsonDocument.Parse(completed).RootElement;
+        Assert.Equal("Completed", review.GetProperty("summary").GetProperty("status").GetString());
+        var pairs = review.GetProperty("pairs");
         var pairId = pairs.EnumerateArray()
             .First(p => p.GetProperty("firstBrandName").GetString() == "Dolo 650" && p.GetProperty("secondBrandName").GetString() == "Dolo 500")
             .GetProperty("id").GetInt32();

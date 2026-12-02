@@ -25,7 +25,7 @@ public class DataIntegrityTests : IDisposable
     private async Task<PairDetails> FlaggedPairAsync()
     {
         var reviews = _harness.Reviews(_harness.City);
-        var reviewId = await reviews.RunAsync(_ct);
+        var reviewId = await _harness.RunReviewAsync(_harness.City);
         var summary = Assert.Single((await reviews.GetAsync(reviewId, null, _ct))!.Pairs);
         return (await _harness.Reviews(_harness.City).GetPairAsync(summary.Id, _ct))!;
     }
@@ -96,7 +96,7 @@ public class DataIntegrityTests : IDisposable
         Assert.True(await _harness.Catalogue(_harness.City).SetWithdrawnAsync(taxim, true, _ct));
 
         var reviews = _harness.Reviews(_harness.City);
-        var secondReview = await reviews.GetAsync(await reviews.RunAsync(_ct), null, _ct);
+        var secondReview = await reviews.GetAsync(await _harness.RunReviewAsync(_harness.City), null, _ct);
         Assert.Empty(secondReview!.Pairs);
         Assert.Equal(2, secondReview.Summary.MedicineCount);
 

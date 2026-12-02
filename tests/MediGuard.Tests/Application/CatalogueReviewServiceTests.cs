@@ -23,7 +23,7 @@ public class CatalogueReviewServiceTests : IDisposable
 
     private async Task<(int ReviewId, PairSummary Pair)> RunReviewAsync()
     {
-        var reviewId = await _harness.Reviews(_harness.City).RunAsync(_ct);
+        var reviewId = await _harness.RunReviewAsync(_harness.City);
         var review = await _harness.Reviews(_harness.City).GetAsync(reviewId, null, _ct);
         return (reviewId, Assert.Single(review!.Pairs));
     }
@@ -91,13 +91,13 @@ public class CatalogueReviewServiceTests : IDisposable
     [Fact]
     public async Task A_review_needs_at_least_two_medicines()
     {
-        await Assert.ThrowsAsync<RequestValidationException>(() => _harness.Reviews(_harness.District).RunAsync(_ct));
+        await Assert.ThrowsAsync<RequestValidationException>(() => _harness.Reviews(_harness.District).RequestAsync(_ct));
     }
 
     [Fact]
     public async Task Pharmaceutical_companies_cannot_run_catalogue_reviews()
     {
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _harness.Reviews(_harness.Acme).RunAsync(_ct));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => _harness.Reviews(_harness.Acme).RequestAsync(_ct));
     }
 
     public void Dispose() => _harness.Dispose();

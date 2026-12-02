@@ -17,7 +17,7 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202181952_ScreeningAssessments";
+    public override string LastMigrationId => "20261202182253_BackgroundCatalogueReviews";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -80,6 +80,16 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<int>("Attempts")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("CompletedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("FailureReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
                 b.Property<int>("MedicineCount")
                     .HasColumnType("int");
 
@@ -89,17 +99,31 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("OrganisationId")
                     .HasColumnType("int");
 
-                b.Property<DateTime>("StartedAt")
+                b.Property<DateTime>("RequestedAt")
                     .HasColumnType("datetime2");
 
-                b.Property<string>("StartedByUserId")
+                b.Property<string>("RequestedByUserId")
                     .IsRequired()
                     .HasMaxLength(450)
                     .HasColumnType("nvarchar(450)");
 
+                b.Property<DateTime?>("StartedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<Guid>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
+
                 b.HasKey("Id");
 
-                b.HasIndex("OrganisationId", "StartedAt");
+                b.HasIndex("OrganisationId", "RequestedAt");
+
+                b.HasIndex("Status", "RequestedAt");
 
                 b.ToTable("CatalogueReviews");
             });

@@ -122,7 +122,8 @@ public class PageTests(MediGuardWebFactory factory) : IClassFixture<MediGuardWeb
             new FormUrlEncodedContent(new Dictionary<string, string> { ["__RequestVerificationToken"] = token }), _ct);
         Assert.Equal(HttpStatusCode.Redirect, run.StatusCode);
 
-        var reviewPage = await pharmacist.GetStringAsync(run.Headers.Location, _ct);
+        var reviewPath = run.Headers.Location!.OriginalString;
+        var reviewPage = await MediGuardWebFactory.WaitUntilAsync(pharmacist, reviewPath, html => html.Contains(">Completed<"));
         Assert.Contains("<strong>Taxim 1 g</strong> / <strong>Taxim-O 200</strong>", reviewPage);
 
         var pairLink = System.Text.RegularExpressions.Regex.Match(reviewPage, "href=\"(/Reviews/Pair/\\d+)\"").Groups[1].Value;

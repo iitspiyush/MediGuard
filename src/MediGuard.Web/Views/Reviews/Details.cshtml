@@ -2,15 +2,30 @@
 @{
     var summary = Model.Review.Summary;
     ViewData["Title"] = "Catalogue review";
+    // Queued and running reviews refresh until they finish; no script needed.
+    if (summary.Status is ReviewRunStatus.Queued or ReviewRunStatus.Running)
+        ViewData["RefreshSeconds"] = 3;
     var filters = new (PairStatus? Status, string Label)[]
     {
         (null, "All"), (PairStatus.Pending, "Pending"), (PairStatus.Confirmed, "Confirmed"),
         (PairStatus.NeedsDiscussion, "Needs discussion"), (PairStatus.Dismissed, "Dismissed")
     };
 }
-<h1 class="h3">Review of @summary.StartedAt.ToString("d MMM yyyy HH:mm") UTC</h1>
+<h1 class="h3">Review requested @summary.RequestedAt.ToString("d MMM yyyy HH:mm") UTC <partial name="_ReviewRunStatus" model="summary.Status" /></h1>
+@switch (summary.Status)
+{
+    case ReviewRunStatus.Queued:
+    case ReviewRunStatus.Running:
+        <p class="text-muted">Requested by @Model.Review.RequestedBy. The catalogue is being analysed; this page refreshes automatically.</p>
+        return;
+    case ReviewRunStatus.Failed:
+        <p class="text-muted">Requested by @Model.Review.RequestedBy.</p>
+        <div class="alert alert-danger">@summary.FailureReason</div>
+        return;
+}
 <p class="text-muted">
-    Run by @Model.Review.StartedBy · @summary.MedicineCount medicines · @summary.PairCount pairs flagged at threshold @summary.MinimumScore.ToString("0.00") ·
+    Requested by @Model.Review.RequestedBy · completed @summary.CompletedAt?.ToString("d MMM yyyy HH:mm") UTC ·
+    @summary.MedicineCount medicines · @summary.PairCount pairs flagged at threshold @summary.MinimumScore.ToString("0.00") ·
     @summary.PendingCount pending
 </p>
 
@@ -29,6 +44,7 @@
 }
 else
 {
+    <div class="table-responsive">
     <table class="table table-hover">
         <thead><tr><th>Pair</th><th>Basis</th><th class="text-end">Score</th><th>Status</th><th></th></tr></thead>
         <tbody>
@@ -44,4 +60,5 @@ else
         }
         </tbody>
     </table>
+    </div>
 }

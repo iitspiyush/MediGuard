@@ -19,7 +19,8 @@ public class ReviewsController(CatalogueReviewService reviews) : Controller
     {
         try
         {
-            var id = await reviews.RunAsync(cancellationToken);
+            var id = await reviews.RequestAsync(cancellationToken);
+            TempData["Message"] = "The review is queued. This page updates when it finishes.";
             return RedirectToAction(nameof(Details), new { id });
         }
         catch (RequestValidationException ex)

@@ -88,6 +88,20 @@ public sealed partial class MediGuardWebFactory : WebApplicationFactory<Program>
         return client;
     }
 
+    /// <summary>Reviews run in the background worker; polls a page or API resource until the run has finished.</summary>
+    public static async Task<string> WaitUntilAsync(HttpClient client, string path, Func<string, bool> finished)
+    {
+        for (var attempt = 0; attempt < 100; attempt++)
+        {
+            var body = await client.GetStringAsync(path);
+            if (finished(body))
+                return body;
+            await Task.Delay(100);
+        }
+
+        throw new TimeoutException($"{path} did not finish within 10 seconds.");
+    }
+
     public static async Task<string> GetAntiforgeryTokenAsync(HttpClient client, string path)
     {
         var html = await client.GetStringAsync(path);

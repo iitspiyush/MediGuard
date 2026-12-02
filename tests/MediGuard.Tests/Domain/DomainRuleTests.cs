@@ -6,10 +6,37 @@ public class DomainRuleTests
 {
     private static readonly SimilaritySignals Signals = new(0.9, 0.85, 0.9, 0.8, 0.9, 0.85, 2, "LOSAR", "LOSAKAR", 1, true, true);
 
+    private static CatalogueReview RunningReview()
+    {
+        var review = new CatalogueReview(1, "user-1", 0.65);
+        review.Start();
+        return review;
+    }
+
+    [Fact]
+    public void A_review_moves_from_queued_to_running_to_completed_and_only_collects_pairs_while_running()
+    {
+        var review = new CatalogueReview(1, "user-1", 0.65);
+        Assert.Equal(ReviewRunStatus.Queued, review.Status);
+        Assert.Throws<InvalidOperationException>(() => review.AddPair(1, 2, Signals, []));
+        Assert.Throws<InvalidOperationException>(() => review.Complete(2));
+
+        var queuedVersion = review.Version;
+        review.Start();
+        Assert.Equal((ReviewRunStatus.Running, 1), (review.Status, review.Attempts));
+        Assert.NotEqual(queuedVersion, review.Version);
+
+        review.AddPair(1, 2, Signals, []);
+        review.Complete(2);
+        Assert.Equal((ReviewRunStatus.Completed, 2), (review.Status, review.MedicineCount));
+        Assert.Throws<InvalidOperationException>(() => review.Start());
+        Assert.Throws<InvalidOperationException>(() => review.Fail("late"));
+    }
+
     [Fact]
     public void Dismissing_a_pair_requires_a_comment()
     {
-        var pair = new CatalogueReview(1, "user-1", 10, 0.7).AddPair(1, 2, Signals, ["reason"]);
+        var pair = RunningReview().AddPair(1, 2, Signals, ["reason"]);
 
         Assert.Throws<ArgumentException>(() => pair.RecordDecision("user-1", PairStatus.Dismissed, "  ", null));
         Assert.Equal(PairStatus.Pending, pair.Status);
@@ -21,7 +48,7 @@ public class DomainRuleTests
     [Fact]
     public void A_decision_cannot_set_a_pair_back_to_pending()
     {
-        var pair = new CatalogueReview(1, "user-1", 10, 0.7).AddPair(1, 2, Signals, []);
+        var pair = RunningReview().AddPair(1, 2, Signals, []);
 
         Assert.Throws<ArgumentException>(() => pair.RecordDecision("user-1", PairStatus.Pending, "comment", null));
     }
@@ -29,7 +56,7 @@ public class DomainRuleTests
     [Fact]
     public void Every_decision_is_kept_and_the_latest_sets_the_status()
     {
-        var pair = new CatalogueReview(1, "user-1", 10, 0.7).AddPair(1, 2, Signals, []);
+        var pair = RunningReview().AddPair(1, 2, Signals, []);
 
         pair.RecordDecision("user-1", PairStatus.NeedsDiscussion, "Raise at P&T committee", null);
         pair.RecordDecision("user-2", PairStatus.Confirmed, null, "Tall Man lettering on shelf labels");
@@ -41,7 +68,7 @@ public class DomainRuleTests
     [Fact]
     public void A_pair_needs_two_different_medicines()
     {
-        Assert.Throws<ArgumentException>(() => new CatalogueReview(1, "user-1", 10, 0.7).AddPair(3, 3, Signals, []));
+        Assert.Throws<ArgumentException>(() => RunningReview().AddPair(3, 3, Signals, []));
     }
 
     [Fact]

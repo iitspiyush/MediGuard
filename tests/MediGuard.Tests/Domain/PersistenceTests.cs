@@ -34,7 +34,8 @@ public class PersistenceTests
             context.Medicines.AddRange(losar, losacar);
             await context.SaveChangesAsync(ct);
 
-            var review = new CatalogueReview(hospitalId, "user-1", 2, 0.7);
+            var review = new CatalogueReview(hospitalId, "user-1", 0.7);
+            review.Start();
             review.AddPair(losar.Id, losacar.Id, Signals, ["Both names begin with \"LOSA\"."])
                 .RecordDecision("user-1", PairStatus.Confirmed, null, "Tall Man lettering");
             context.CatalogueReviews.Add(review);

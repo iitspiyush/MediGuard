@@ -6,7 +6,16 @@ using Microsoft.EntityFrameworkCore;
 namespace MediGuard.Application.Reviews;
 
 public sealed record ReviewSummary(
-    int Id, DateTime StartedAt, int MedicineCount, double MinimumScore, int PairCount, int PendingCount, int ConfirmedCount);
+    int Id,
+    DateTime RequestedAt,
+    ReviewRunStatus Status,
+    DateTime? CompletedAt,
+    string? FailureReason,
+    int MedicineCount,
+    double MinimumScore,
+    int PairCount,
+    int PendingCount,
+    int ConfirmedCount);
 
 public sealed record PairSummary(
     int Id,
@@ -17,7 +26,7 @@ public sealed record PairSummary(
     bool SoundsAlike,
     PairStatus Status);
 
-public sealed record ReviewDetails(ReviewSummary Summary, string StartedBy, IReadOnlyList<PairSummary> Pairs);
+public sealed record ReviewDetails(ReviewSummary Summary, string RequestedBy, IReadOnlyList<PairSummary> Pairs);
 
 public sealed record PairMedicine(int Id, string BrandName, string? DosageForm, string Composition, string? Manufacturer);
 
@@ -42,41 +51,45 @@ public sealed record DecisionInput(PairStatus Outcome, string? Comment, string? 
 
 /// <summary>
 /// Workflow 2: a hospital analyses its own catalogue for confusable pairs and records
-/// human review decisions on each one.
+/// human review decisions on each one. Runs are queued here and carried out by
+/// <see cref="CatalogueReviewProcessor"/> in the background.
 /// </summary>
 public class CatalogueReviewService(
-    IApplicationDbContext db, ICurrentUser currentUser, LasaDetector detector, DetectionOptions options, AuditLog audit, IUserDirectory users)
+    IApplicationDbContext db, ICurrentUser currentUser, DetectionOptions options, AuditLog audit, IUserDirectory users, IReviewQueue queue)
 {
-    public async Task<int> RunAsync(CancellationToken cancellationToken = default)
+    /// <summary>Queues a review of the caller's catalogue and returns its id.</summary>
+    public async Task<int> RequestAsync(CancellationToken cancellationToken = default)
     {
         var organisationId = await OrganisationAccess.RequireAsync(db, currentUser, OrganisationType.Hospital, cancellationToken);
 
-        var catalogue = await DetectionMapping.LoadCatalogueAsync(db.Medicines.Where(m => m.OrganisationId == organisationId && m.WithdrawnAt == null), cancellationToken);
-        if (catalogue.Count < 2)
+        var activeMedicines = await db.Medicines.CountAsync(m => m.OrganisationId == organisationId && m.WithdrawnAt == null, cancellationToken);
+        if (activeMedicines < 2)
             throw new RequestValidationException("Add at least two medicines to the catalogue before running a review.");
 
-        var review = new CatalogueReview(organisationId, currentUser.UserId!, catalogue.Count, options.ReviewMinimumScore);
-        foreach (var pair in detector.FindPairs(catalogue))
-            review.AddPair(pair.FirstMedicineId, pair.SecondMedicineId, DetectionMapping.ToSignals(pair.Match), pair.Match.Reasons);
+        // One run at a time per hospital: a second would analyse the same catalogue again.
+        if (await Reviews().AnyAsync(r => r.Status == ReviewRunStatus.Queued || r.Status == ReviewRunStatus.Running, cancellationToken))
+            throw new RequestValidationException("A review of this catalogue is already queued or running. Wait for it to finish.");
+
+        var review = new CatalogueReview(organisationId, currentUser.UserId!, options.ReviewMinimumScore);
 
         await db.ExecuteInTransactionAsync(async token =>
         {
             db.CatalogueReviews.Add(review);
             await db.SaveChangesAsync(token);
-            audit.Record("Review.Run", nameof(CatalogueReview), review.Id,
-                $"{review.MedicineCount} medicines analysed; {review.Pairs.Count} pairs flagged for review.");
+            audit.Record("Review.Requested", nameof(CatalogueReview), review.Id, $"{activeMedicines} medicines queued for analysis.");
             await db.SaveChangesAsync(token);
         }, cancellationToken);
 
+        queue.Notify();
         return review.Id;
     }
 
     public async Task<IReadOnlyList<ReviewSummary>> ListAsync(CancellationToken cancellationToken = default)
     {
         return await Reviews()
-            .OrderByDescending(r => r.StartedAt)
+            .OrderByDescending(r => r.RequestedAt)
             .Select(r => new ReviewSummary(
-                r.Id, r.StartedAt, r.MedicineCount, r.MinimumScore, r.Pairs.Count,
+                r.Id, r.RequestedAt, r.Status, r.CompletedAt, r.FailureReason, r.MedicineCount, r.MinimumScore, r.Pairs.Count,
                 r.Pairs.Count(p => p.Status == PairStatus.Pending),
                 r.Pairs.Count(p => p.Status == PairStatus.Confirmed)))
             .ToListAsync(cancellationToken);
@@ -90,10 +103,10 @@ public class CatalogueReviewService(
             .Select(r => new
             {
                 Summary = new ReviewSummary(
-                    r.Id, r.StartedAt, r.MedicineCount, r.MinimumScore, r.Pairs.Count,
+                    r.Id, r.RequestedAt, r.Status, r.CompletedAt, r.FailureReason, r.MedicineCount, r.MinimumScore, r.Pairs.Count,
                     r.Pairs.Count(p => p.Status == PairStatus.Pending),
                     r.Pairs.Count(p => p.Status == PairStatus.Confirmed)),
-                r.StartedByUserId
+                r.RequestedByUserId
             })
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -109,8 +122,8 @@ public class CatalogueReviewService(
                 p.Signals.LooksAlike, p.Signals.SoundsAlike, p.Status))
             .ToListAsync(cancellationToken);
 
-        var names = await users.GetDisplayNamesAsync([review.StartedByUserId], cancellationToken);
-        return new ReviewDetails(review.Summary, names.GetValueOrDefault(review.StartedByUserId, "Unknown user"), pairs);
+        var names = await users.GetDisplayNamesAsync([review.RequestedByUserId], cancellationToken);
+        return new ReviewDetails(review.Summary, names.GetValueOrDefault(review.RequestedByUserId, "Unknown user"), pairs);
     }
 
     /// <summary>Null when the pair does not exist or belongs to another organisation.</summary>

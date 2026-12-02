@@ -12,11 +12,18 @@ public class AuditLog(IApplicationDbContext db, ICurrentUser currentUser, IUserD
     public const int MaxPageSize = 100;
 
     /// <summary>Adds an entry to the current unit of work; it is saved with the change it describes.</summary>
-    public void Record(string action, string entityType, object entityId, string? details = null)
+    public void Record(string action, string entityType, object entityId, string? details = null) =>
+        RecordFor(currentUser.UserId, currentUser.OrganisationId, action, entityType, entityId, details);
+
+    /// <summary>
+    /// For work done on someone's behalf outside their request (e.g. a background review run),
+    /// attributed to the user and organisation it was done for.
+    /// </summary>
+    public void RecordFor(string? userId, int? organisationId, string action, string entityType, object entityId, string? details = null)
     {
         db.AuditEntries.Add(new AuditEntry(
-            currentUser.UserId,
-            currentUser.OrganisationId,
+            userId,
+            organisationId,
             action,
             entityType,
             Convert.ToString(entityId, CultureInfo.InvariantCulture) ?? "",

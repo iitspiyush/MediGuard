@@ -18,12 +18,15 @@ public class ReviewsApiController(CatalogueReviewService reviews) : ApiControlle
     public async Task<ActionResult<ReviewDetails>> Get(int id, PairStatus? status, CancellationToken cancellationToken) =>
         await reviews.GetAsync(id, status, cancellationToken) is { } review ? review : NotFound();
 
-    /// <summary>Runs LASA detection over the caller's hospital catalogue.</summary>
+    /// <summary>
+    /// Queues LASA detection over the caller's hospital catalogue. Returns 202 with the review;
+    /// poll its Location until <c>status</c> is Completed or Failed.
+    /// </summary>
     [HttpPost("reviews"), Authorize(Policy = Policies.ManageCatalogue)]
     public async Task<ActionResult<ReviewDetails>> Run(CancellationToken cancellationToken)
     {
-        var id = await reviews.RunAsync(cancellationToken);
-        return CreatedAtAction(nameof(Get), new { id }, await reviews.GetAsync(id, null, cancellationToken));
+        var id = await reviews.RequestAsync(cancellationToken);
+        return AcceptedAtAction(nameof(Get), new { id }, await reviews.GetAsync(id, null, cancellationToken));
     }
 
     [HttpGet("pairs/{id:int}")]

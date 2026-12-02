@@ -66,7 +66,29 @@ public sealed class ServiceHarness : IDisposable
     public CatalogueReviewService Reviews(TestUser user)
     {
         var context = Context(user);
-        return new CatalogueReviewService(context, user, new LasaDetector(_options), _options, Audit(context, user), new UserDirectory(context));
+        return new CatalogueReviewService(context, user, _options, Audit(context, user), new UserDirectory(context), new NoOpQueue());
+    }
+
+    /// <summary>The background processor, as the worker would run it: no signed-in user.</summary>
+    public CatalogueReviewProcessor Processor()
+    {
+        var anonymous = new TestUser(null);
+        var context = Context(anonymous);
+        return new CatalogueReviewProcessor(context, new LasaDetector(_options), Audit(context, anonymous));
+    }
+
+    /// <summary>Requests a review and processes it straight away, as the worker would.</summary>
+    public async Task<int> RunReviewAsync(TestUser user)
+    {
+        var id = await Reviews(user).RequestAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(id, await Processor().ClaimNextAsync(TestContext.Current.CancellationToken));
+        await Processor().RunAsync(id, TestContext.Current.CancellationToken);
+        return id;
+    }
+
+    private sealed class NoOpQueue : IReviewQueue
+    {
+        public void Notify() { }
     }
 
     public async Task<ImportSummary> ImportAsync(TestUser user, string csv, string fileName = "catalogue.csv")

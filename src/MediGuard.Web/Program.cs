@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using MediGuard.Application;
+using MediGuard.Application.Reviews;
 using MediGuard.Detection;
 using MediGuard.Infrastructure;
 using MediGuard.Web.Infrastructure;
@@ -13,6 +14,10 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication(
     builder.Configuration.GetSection(DetectionOptions.SectionName).Get<DetectionOptions>() ?? new DetectionOptions());
 builder.Services.AddMediGuardSecurity();
+
+builder.Services.AddSingleton<ReviewQueueSignal>();
+builder.Services.AddSingleton<IReviewQueue>(provider => provider.GetRequiredService<ReviewQueueSignal>());
+builder.Services.AddHostedService<CatalogueReviewWorker>();
 
 builder.Services
     .AddControllersWithViews(options =>

@@ -1,0 +1,11 @@
+@model ReviewRunStatus
+@{
+    var (css, label) = Model switch
+    {
+        ReviewRunStatus.Queued => ("text-bg-light border", "Queued"),
+        ReviewRunStatus.Running => ("text-bg-info", "Running"),
+        ReviewRunStatus.Failed => ("text-bg-danger", "Failed"),
+        _ => ("text-bg-success", "Completed")
+    };
+}
+<span class="badge @css">@label</span>

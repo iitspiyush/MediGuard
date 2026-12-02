@@ -159,8 +159,13 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
     {
         builder.Entity<CatalogueReview>(entity =>
         {
-            entity.Property(r => r.StartedByUserId).HasMaxLength(450);
-            entity.HasIndex(r => new { r.OrganisationId, r.StartedAt });
+            entity.Property(r => r.RequestedByUserId).HasMaxLength(450);
+            entity.Property(r => r.Status).HasConversion<string>().HasMaxLength(50);
+            entity.Property(r => r.FailureReason).HasMaxLength(CatalogueReview.FailureReasonMaxLength);
+            entity.Property(r => r.Version).IsConcurrencyToken();
+            entity.HasIndex(r => new { r.OrganisationId, r.RequestedAt });
+            // The worker looks for the oldest queued run.
+            entity.HasIndex(r => new { r.Status, r.RequestedAt });
             entity.HasOne<Organisation>().WithMany().HasForeignKey(r => r.OrganisationId).OnDelete(DeleteBehavior.Restrict);
             entity.HasMany(r => r.Pairs).WithOne().HasForeignKey(p => p.CatalogueReviewId).OnDelete(DeleteBehavior.Cascade);
             entity.Navigation(r => r.Pairs).HasField("_pairs");
