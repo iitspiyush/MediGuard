@@ -1,0 +1,11 @@
+@model ScreeningStatus
+@{
+    var (css, label) = Model switch
+    {
+        ScreeningStatus.AwaitingReview => ("text-bg-light border", "Awaiting review"),
+        ScreeningStatus.NeedsDiscussion => ("text-bg-warning", "Needs discussion"),
+        ScreeningStatus.Reviewed => ("text-bg-success", "Reviewed"),
+        _ => ("text-bg-secondary", "No similar names")
+    };
+}
+<span class="badge @css">@label</span>

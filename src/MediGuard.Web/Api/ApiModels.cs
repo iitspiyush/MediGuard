@@ -18,3 +18,9 @@ public sealed record DecisionRequestBody(
     [StringLength(ReviewDecision.CommentMaxLength)] string? Comment,
     [StringLength(ReviewDecision.MitigationMaxLength)] string? Mitigation,
     Guid? ExpectedVersion);
+
+/// <param name="ExpectedVersion">The match's <c>version</c> as last read; when sent, a decision on an outdated view returns 409.</param>
+public sealed record ScreeningDecisionRequestBody(
+    [Required] MatchAssessment? Outcome,
+    [StringLength(ScreeningDecision.CommentMaxLength)] string? Comment,
+    Guid? ExpectedVersion);

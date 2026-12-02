@@ -79,6 +79,17 @@ public class DecisionFormModel
     public Guid? Version { get; set; }
 }
 
+public class ScreeningDecisionFormModel
+{
+    [Required(ErrorMessage = "Choose an assessment.")]
+    public MatchAssessment? Outcome { get; set; }
+
+    [StringLength(ScreeningDecision.CommentMaxLength)]
+    public string? Comment { get; set; }
+
+    public Guid? Version { get; set; }
+}
+
 public class OrganisationFormModel
 {
     [Required, StringLength(Organisation.NameMaxLength)]

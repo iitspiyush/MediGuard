@@ -1,25 +1,31 @@
-@model ScreeningReport
+@model ScreeningDetailsViewModel
 @{
-    ViewData["Title"] = $"Screening: {Model.ProposedName}";
+    var report = Model.Report;
+    ViewData["Title"] = $"Screening: {report.ProposedName}";
 }
 <div class="d-flex justify-content-between align-items-start">
     <div>
-        <h1 class="h3">Similarity report: @Model.ProposedName</h1>
+        <h1 class="h3">Similarity report: @report.ProposedName <partial name="_ScreeningStatus" model="report.Status" /></h1>
         <p class="text-muted mb-1">
-            Screened by @Model.RequestedBy on @Model.RequestedAt.ToString("d MMM yyyy HH:mm") UTC ·
-            compared with @Model.ComparedCount reference medicines · normalised as <code>@Model.NormalizedName</code>
+            Screened by @report.RequestedBy on @report.RequestedAt.ToString("d MMM yyyy HH:mm") UTC ·
+            compared with @report.ComparedCount reference medicines at cut-off @report.MinimumScore.ToString("0.00") · normalised as <code>@report.NormalizedName</code>
         </p>
         <p class="text-muted small">
-            Ingredients: @(Model.Ingredients.Count > 0 ? string.Join(", ", Model.Ingredients) : "not given") ·
-            Dosage form: @(Model.DosageForm ?? "not given") · Strength: @(Model.Strength ?? "not given")
+            Ingredients: @(report.Ingredients.Count > 0 ? string.Join(", ", report.Ingredients) : "not given") ·
+            Dosage form: @(report.DosageForm ?? "not given") · Strength: @(report.Strength ?? "not given")
         </p>
-        @if (Model.Notes is not null)
+        @if (report.Notes is not null)
         {
-            <p class="small">Notes: @Model.Notes</p>
+            <p class="small">Notes: @report.Notes</p>
         }
     </div>
-    <button type="button" class="btn btn-outline-secondary no-print" onclick="window.print()">Print</button>
+    <button type="button" class="btn btn-outline-secondary no-print" data-print>Print</button>
 </div>
+
+@if (report.Status == ScreeningStatus.AwaitingReview)
+{
+    <p class="no-print">Assess each listed name below. The screening is reviewed once every match has an assessment; matches marked "needs discussion" keep it open.</p>
+}
 
 <div class="alert alert-secondary small">
     This report lists existing names whose spelling or sound resembles the proposed name. Scores are technical
@@ -27,14 +33,15 @@
     clinical decision.
 </div>
 
-@if (Model.Matches.Count == 0)
+@if (report.Matches.Count == 0)
 {
     <p>No reference medicine reached the screening threshold.</p>
 }
 
-@foreach (var match in Model.Matches)
+@foreach (var match in report.Matches)
 {
-    <div class="card mb-3">
+    var form = match.Id == Model.FailedMatchId ? Model.FailedForm! : new ScreeningDecisionFormModel { Version = match.Version };
+    <div class="card mb-3" id="match-@match.Id">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span>
                 <strong>#@match.Rank</strong>
@@ -42,6 +49,7 @@
                 <span class="text-muted small">@match.DosageForm · @match.Composition</span>
             </span>
             <span>
+                <partial name="_MatchAssessment" model="match.Assessment" />
                 <partial name="_Basis" model="(match.Signals.LooksAlike, match.Signals.SoundsAlike)" />
                 <span class="badge text-bg-dark">Score @match.Signals.Score.ToString("0.00")</span>
             </span>
@@ -58,6 +66,52 @@
                 <summary class="small">Comparison signals</summary>
                 <partial name="_Signals" model="match.Signals" />
             </details>
+
+            <div class="row g-3 mt-1">
+                <div class="col-lg-7 no-print">
+                    <form method="post" asp-action="Decide" asp-route-id="@match.Id" class="border rounded p-2">
+                        <input type="hidden" name="screeningId" value="@report.Id" />
+                        <input type="hidden" name="Version" value="@form.Version" />
+                        @if (match.Id == Model.FailedMatchId && Model.Error is not null)
+                        {
+                            <div class="text-danger small mb-2">@Model.Error</div>
+                        }
+                        <fieldset class="mb-2">
+                            <legend class="form-label fs-6 mb-1">Assessment</legend>
+                            @foreach (var (value, label) in new[] {
+                                (MatchAssessment.Concern, "Concern: the proposed name could be confused with this one"),
+                                (MatchAssessment.NeedsDiscussion, "Needs discussion"),
+                                (MatchAssessment.NotAConcern, "Not a concern (reason required)") })
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="Outcome" value="@value" id="outcome-@match.Id-@value" checked="@(form.Outcome == value)" />
+                                    <label class="form-check-label" for="outcome-@match.Id-@value">@label</label>
+                                </div>
+                            }
+                        </fieldset>
+                        <label class="form-label small mb-1" for="comment-@match.Id">Comment</label>
+                        <textarea class="form-control mb-2" rows="2" name="Comment" id="comment-@match.Id" maxlength="@ScreeningDecision.CommentMaxLength">@form.Comment</textarea>
+                        <button type="submit" class="btn btn-sm btn-primary">Save assessment</button>
+                    </form>
+                </div>
+                <div class="col-lg-5">
+                    <h3 class="h6">Assessment history</h3>
+                    @if (match.Decisions.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">Not assessed yet.</p>
+                    }
+                    <ul class="list-unstyled small mb-0">
+                        @foreach (var decision in match.Decisions)
+                        {
+                            <li class="mb-1">
+                                <partial name="_MatchAssessment" model="decision.Outcome" />
+                                <span class="text-muted">@decision.DecidedBy · @decision.DecidedAt.ToString("d MMM yyyy HH:mm") UTC</span>
+                                @if (decision.Comment is not null) { <div>@decision.Comment</div> }
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
         </div>
     </div>
 }

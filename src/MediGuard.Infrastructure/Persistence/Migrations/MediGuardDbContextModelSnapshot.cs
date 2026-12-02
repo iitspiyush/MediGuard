@@ -17,7 +17,7 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261202181546_CatalogueWithdrawalAndDecisionConcurrency";
+    public override string LastMigrationId => "20261202181952_ScreeningAssessments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -390,6 +390,41 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ReviewDecision");
             });
 
+        modelBuilder.Entity("MediGuard.Domain.ScreeningDecision", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Comment")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<DateTime>("DecidedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DecidedByUserId")
+                    .IsRequired()
+                    .HasMaxLength(450)
+                    .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("Outcome")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<int>("ScreeningMatchId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ScreeningMatchId");
+
+                b.ToTable("ScreeningDecision");
+            });
+
         modelBuilder.Entity("MediGuard.Domain.ScreeningMatch", b =>
             {
                 var id = b.Property<int>("Id")
@@ -397,6 +432,11 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Assessment")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<int>("MedicineId")
                     .HasColumnType("int");
@@ -410,6 +450,10 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("ScreeningRequestId")
                     .HasColumnType("int");
+
+                b.Property<Guid>("Version")
+                    .IsConcurrencyToken()
+                    .HasColumnType("uniqueidentifier");
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Signals", "MediGuard.Domain.ScreeningMatch.Signals#SimilaritySignals", b1 =>
                     {
@@ -479,6 +523,9 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("DosageForm")
                     .HasMaxLength(100)
                     .HasColumnType("nvarchar(100)");
+
+                b.Property<double>("MinimumScore")
+                    .HasColumnType("float");
 
                 b.Property<string>("Notes")
                     .HasMaxLength(2000)
@@ -806,6 +853,17 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Pair");
             });
 
+        modelBuilder.Entity("MediGuard.Domain.ScreeningDecision", b =>
+            {
+                b.HasOne("MediGuard.Domain.ScreeningMatch", "Match")
+                    .WithMany("Decisions")
+                    .HasForeignKey("ScreeningMatchId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Match");
+            });
+
         modelBuilder.Entity("MediGuard.Domain.ScreeningMatch", b =>
             {
                 b.HasOne("MediGuard.Domain.Medicine", "Medicine")
@@ -908,6 +966,11 @@ partial class MediGuardDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("MediGuard.Domain.Medicine", b =>
             {
                 b.Navigation("Ingredients");
+            });
+
+        modelBuilder.Entity("MediGuard.Domain.ScreeningMatch", b =>
+            {
+                b.Navigation("Decisions");
             });
 
         modelBuilder.Entity("MediGuard.Domain.ScreeningRequest", b =>

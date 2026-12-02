@@ -27,4 +27,17 @@ public class ScreeningsApiController(ScreeningService screening) : ApiController
         var report = await screening.GetReportAsync(id, cancellationToken);
         return CreatedAtAction(nameof(Get), new { id }, report);
     }
+
+    /// <summary>Records the company's assessment of one listed match and returns the updated report.</summary>
+    [HttpPost("matches/{matchId:int}/decisions")]
+    public async Task<ActionResult<ScreeningReport>> Decide(int matchId, ScreeningDecisionRequestBody body, CancellationToken cancellationToken)
+    {
+        var screeningId = await screening.RecordDecisionAsync(
+            matchId, new ScreeningDecisionInput(body.Outcome!.Value, body.Comment, body.ExpectedVersion), cancellationToken);
+
+        if (screeningId is null)
+            return NotFound();
+
+        return await screening.GetReportAsync(screeningId.Value, cancellationToken) is { } report ? report : NotFound();
+    }
 }

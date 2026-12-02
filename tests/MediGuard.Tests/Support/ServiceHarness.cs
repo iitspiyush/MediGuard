@@ -60,7 +60,7 @@ public sealed class ServiceHarness : IDisposable
     public ScreeningService Screening(TestUser user)
     {
         var context = Context(user);
-        return new ScreeningService(context, user, new LasaDetector(_options), Audit(context, user), new UserDirectory(context));
+        return new ScreeningService(context, user, new LasaDetector(_options), _options, Audit(context, user), new UserDirectory(context));
     }
 
     public CatalogueReviewService Reviews(TestUser user)

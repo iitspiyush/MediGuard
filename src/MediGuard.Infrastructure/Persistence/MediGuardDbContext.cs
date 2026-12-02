@@ -138,8 +138,20 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
         builder.Entity<ScreeningMatch>(entity =>
         {
             entity.ComplexProperty(m => m.Signals, ConfigureSignals);
+            entity.Property(m => m.Assessment).HasConversion<string>().HasMaxLength(50);
+            entity.Property(m => m.Version).IsConcurrencyToken();
             entity.HasOne(m => m.Medicine).WithMany().HasForeignKey(m => m.MedicineId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasMany(m => m.Decisions).WithOne(d => d.Match).HasForeignKey(d => d.ScreeningMatchId).OnDelete(DeleteBehavior.Cascade);
+            entity.Navigation(m => m.Decisions).HasField("_decisions");
             entity.HasQueryFilter(m => m.ScreeningRequest!.OrganisationId == CurrentOrganisationId);
+        });
+
+        builder.Entity<ScreeningDecision>(entity =>
+        {
+            entity.Property(d => d.DecidedByUserId).HasMaxLength(450);
+            entity.Property(d => d.Outcome).HasConversion<string>().HasMaxLength(50);
+            entity.Property(d => d.Comment).HasMaxLength(ScreeningDecision.CommentMaxLength);
+            entity.HasQueryFilter(d => d.Match!.ScreeningRequest!.OrganisationId == CurrentOrganisationId);
         });
     }
 

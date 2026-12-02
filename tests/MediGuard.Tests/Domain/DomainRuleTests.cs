@@ -68,11 +68,36 @@ public class DomainRuleTests
     [Fact]
     public void Screening_results_can_only_be_recorded_once()
     {
-        var request = new ScreeningRequest(1, "user-1", "Losarin", ["Valsartan", " valsartan ", ""], null, null, null);
+        var request = new ScreeningRequest(1, "user-1", "Losarin", ["Valsartan", " valsartan ", ""], null, null, null, 0.6);
         request.RecordResults(100, [new ScreeningMatch(1, 5, Signals, ["reason"])]);
 
         Assert.Equal(["Valsartan"], request.ProposedIngredients);
         Assert.Throws<InvalidOperationException>(() => request.RecordResults(100, []));
+    }
+
+    [Fact]
+    public void A_match_judged_not_a_concern_needs_a_reason_and_each_decision_changes_its_version()
+    {
+        var match = new ScreeningMatch(1, 5, Signals, ["reason"]);
+        var original = match.Version;
+
+        Assert.Throws<ArgumentException>(() => match.RecordDecision("user-1", MatchAssessment.NotAConcern, " "));
+        Assert.Throws<ArgumentException>(() => match.RecordDecision("user-1", MatchAssessment.Pending, "x"));
+        Assert.Equal((MatchAssessment.Pending, original), (match.Assessment, match.Version));
+
+        match.RecordDecision("user-1", MatchAssessment.NotAConcern, "Different market and form");
+        Assert.Equal(MatchAssessment.NotAConcern, match.Assessment);
+        Assert.NotEqual(original, match.Version);
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, ScreeningStatus.NoMatches)]
+    [InlineData(3, 1, 1, ScreeningStatus.AwaitingReview)]
+    [InlineData(3, 0, 1, ScreeningStatus.NeedsDiscussion)]
+    [InlineData(3, 0, 0, ScreeningStatus.Reviewed)]
+    public void Screening_status_follows_its_matches(int matches, int pending, int discussion, ScreeningStatus expected)
+    {
+        Assert.Equal(expected, ScreeningRequest.StatusOf(matches, pending, discussion));
     }
 
     [Theory]
