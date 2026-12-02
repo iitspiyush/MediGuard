@@ -13,16 +13,16 @@ public class CatalogueController(CatalogueService catalogue, IAuthorizationServi
 {
     private const int PageSize = 25;
 
-    public async Task<IActionResult> Index(CatalogueScope scope, string? search, int page = 1, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Index(CatalogueScope? scope, string? search, int page = 1, CancellationToken cancellationToken = default)
     {
+        // Hospitals work mainly on their own catalogue, so it is their default view.
         var isHospital = User.HasClaim(MediGuardClaimTypes.OrganisationType, nameof(OrganisationType.Hospital));
-        if (scope == CatalogueScope.Organisation && !isHospital)
-            scope = CatalogueScope.Reference;
+        var selected = isHospital ? scope ?? CatalogueScope.Organisation : CatalogueScope.Reference;
 
-        var result = await catalogue.SearchAsync(scope, search, page, PageSize, cancellationToken);
+        var result = await catalogue.SearchAsync(selected, search, page, PageSize, cancellationToken);
         var canEdit = (await authorization.AuthorizeAsync(User, Policies.EditCatalogue)).Succeeded;
 
-        return View(new CatalogueIndexViewModel(scope, search, result, isHospital, canEdit));
+        return View(new CatalogueIndexViewModel(selected, search, result, isHospital, canEdit));
     }
 
     public async Task<IActionResult> Details(int id, CancellationToken cancellationToken)

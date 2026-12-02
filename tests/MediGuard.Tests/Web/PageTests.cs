@@ -41,6 +41,8 @@ public class PageTests(MediGuardWebFactory factory) : IClassFixture<MediGuardWeb
     [InlineData(MediGuardWebFactory.AcmeScreener, "/Screenings/Create", "Screen a proposed brand name")]
     [InlineData(MediGuardWebFactory.CityPharmacist, "/", "Catalogue review")]
     [InlineData(MediGuardWebFactory.CityPharmacist, "/Catalogue?scope=Organisation", "Our catalogue")]
+    [InlineData(MediGuardWebFactory.CityPharmacist, "/Catalogue", "25 medicine(s)")]
+    [InlineData(MediGuardWebFactory.CityPharmacist, "/Catalogue?scope=Reference", "91 medicine(s)")]
     [InlineData(MediGuardWebFactory.CityPharmacist, "/Catalogue/Import", "Import a catalogue CSV")]
     [InlineData(MediGuardWebFactory.CityPharmacist, "/Catalogue/Imports", "city-hospital-catalogue.csv")]
     [InlineData(MediGuardWebFactory.CityPharmacist, "/Reviews", "Run a new review")]

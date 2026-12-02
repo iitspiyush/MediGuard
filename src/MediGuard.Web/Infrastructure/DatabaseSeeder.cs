@@ -16,7 +16,7 @@ namespace MediGuard.Web.Infrastructure;
 /// </summary>
 public static class DatabaseSeeder
 {
-    private const string DemoSource = "MediGuard demo dataset (illustrative, not an official registry)";
+    private const string DemoSource = "MediGuard demo dataset, illustrative and not an official registry";
 
     public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration, ILogger logger)
     {
