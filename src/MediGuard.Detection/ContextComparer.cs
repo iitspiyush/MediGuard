@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
 namespace MediGuard.Detection;
 
 /// <summary>
@@ -12,7 +15,7 @@ public sealed record ContextComparison(
     bool? SameDosageForm,
     bool? SameStrength);
 
-public static class ContextComparer
+public static partial class ContextComparer
 {
     public static ContextComparison Compare(MedicineProfile first, MedicineProfile second)
     {
@@ -52,7 +55,24 @@ public static class ContextComparer
         return canonicalize(first) == canonicalize(second);
     }
 
-    // "650 mg" and "650MG" describe the same strength.
-    private static string CompactStrength(string strength) =>
-        string.Concat(strength.Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
+    // "650 mg", "650MG" and "0.65 g" describe the same strength: masses are converted
+    // to milligrams, other units (ml, IU, %) are compared as written.
+    private static string CompactStrength(string strength)
+    {
+        var inMilligrams = MassPattern().Replace(strength, match =>
+        {
+            var value = decimal.Parse(match.Groups["value"].Value, CultureInfo.InvariantCulture);
+            var factor = match.Groups["unit"].Value.ToUpperInvariant() switch
+            {
+                "G" or "GM" => 1000m,
+                "MCG" or "UG" or "µG" => 0.001m,
+                _ => 1m
+            };
+            return (value * factor).ToString("0.######", CultureInfo.InvariantCulture) + "MG";
+        });
+        return string.Concat(inMilligrams.Where(c => !char.IsWhiteSpace(c))).ToUpperInvariant();
+    }
+
+    [GeneratedRegex(@"(?<value>\d+(?:\.\d+)?)\s*(?<unit>mcg|µg|ug|mg|gm|g)(?![a-z])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex MassPattern();
 }

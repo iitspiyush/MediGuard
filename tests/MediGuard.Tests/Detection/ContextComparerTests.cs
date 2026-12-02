@@ -68,7 +68,13 @@ public class ContextComparerTests
     [Theory]
     [InlineData("650 mg", "650MG", true)]
     [InlineData("500 mg", "650 mg", false)]
-    public void Strength_comparison_ignores_spacing_and_case(string first, string second, bool expected)
+    [InlineData("1 g", "1000 mg", true)]
+    [InlineData("0.5 g", "500mg", true)]
+    [InlineData("500 mcg", "0.5 mg", true)]
+    [InlineData("500 mg + 125 mg", "0.5 g + 125 mg", true)]
+    [InlineData("5 mg/5 ml", "5mg/5ml", true)]
+    [InlineData("1 g", "1 ml", false)]
+    public void Strength_comparison_ignores_spacing_case_and_mass_units(string first, string second, bool expected)
     {
         var result = ContextComparer.Compare(
             new MedicineProfile("A", [], Strength: first),

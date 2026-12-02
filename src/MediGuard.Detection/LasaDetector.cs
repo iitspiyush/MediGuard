@@ -17,8 +17,10 @@ public sealed class LasaDetector
     public LasaDetector(DetectionOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
-        ArgumentOutOfRangeException.ThrowIfNegative(options.MinimumScore);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(options.MinimumScore, 1.0);
+        ArgumentOutOfRangeException.ThrowIfNegative(options.ScreeningMinimumScore);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(options.ScreeningMinimumScore, 1.0);
+        ArgumentOutOfRangeException.ThrowIfNegative(options.ReviewMinimumScore);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(options.ReviewMinimumScore, 1.0);
         ArgumentOutOfRangeException.ThrowIfLessThan(options.MaxScreeningResults, 1);
 
         _options = options;
@@ -41,7 +43,7 @@ public sealed class LasaDetector
             if (existingName is null)
                 continue;
 
-            var match = Evaluate(proposedName, proposed, existingName, entry.Profile);
+            var match = Evaluate(proposedName, proposed, existingName, entry.Profile, _options.ScreeningMinimumScore);
             if (match is not null)
                 matches.Add(new CandidateMatch(entry.MedicineId, match));
         }
@@ -65,21 +67,30 @@ public sealed class LasaDetector
                 entries.Add((entry, name));
         }
 
-        var pairs = new List<CandidatePair>();
-        foreach (var (i, j) in CandidateBlocking.FindPairs(entries.Select(e => e.Name).ToList()))
+        // Rows of the comparison are independent, so they run in parallel. Each row keeps
+        // its pairs in candidate order, and rows are joined in index order, so the result
+        // is identical to a sequential run.
+        var index = new CandidateBlocking(entries.Select(e => e.Name).ToList());
+        var rows = new List<CandidatePair>[entries.Count];
+        Parallel.For(0, entries.Count, i =>
         {
             var (first, firstName) = entries[i];
-            var (second, secondName) = entries[j];
+            var row = new List<CandidatePair>();
+            foreach (var j in index.CandidatesAfter(i))
+            {
+                var (second, secondName) = entries[j];
+                var match = Evaluate(firstName, first.Profile, secondName, second.Profile, _options.ReviewMinimumScore);
+                if (match is not null && !IsDuplicateListing(match))
+                    row.Add(new CandidatePair(first.MedicineId, second.MedicineId, match));
+            }
+            rows[i] = row;
+        });
 
-            var match = Evaluate(firstName, first.Profile, secondName, second.Profile);
-            if (match is not null && !IsDuplicateListing(match))
-                pairs.Add(new CandidatePair(first.MedicineId, second.MedicineId, match));
-        }
-
-        return pairs.OrderByDescending(p => p.Match.Score).ToList();
+        return rows.SelectMany(row => row).OrderByDescending(p => p.Match.Score).ToList();
     }
 
-    private LasaMatch? Evaluate(PreparedName firstName, MedicineProfile first, PreparedName secondName, MedicineProfile second)
+    private static LasaMatch? Evaluate(
+        PreparedName firstName, MedicineProfile first, PreparedName secondName, MedicineProfile second, double minimumScore)
     {
         var name = NameComparer.Compare(firstName, secondName);
 
@@ -87,13 +98,13 @@ public sealed class LasaDetector
         var phonetic = name.PhoneticSimilarity;
         var score = Math.Max(orthographic, phonetic ?? 0);
 
-        if (score < _options.MinimumScore)
+        if (score < minimumScore)
             return null;
 
         var basis = MatchBasis.None;
-        if (orthographic >= _options.MinimumScore)
+        if (orthographic >= minimumScore)
             basis |= MatchBasis.LookAlike;
-        if (phonetic >= _options.MinimumScore)
+        if (phonetic >= minimumScore)
             basis |= MatchBasis.SoundAlike;
 
         var context = ContextComparer.Compare(first, second);

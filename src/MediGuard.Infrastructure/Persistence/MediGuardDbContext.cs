@@ -182,7 +182,7 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
 
     private static void ConfigureSignals(ComplexPropertyBuilder<SimilaritySignals> signals)
     {
-        signals.Property(s => s.FirstSoundKey).HasMaxLength(200);
-        signals.Property(s => s.SecondSoundKey).HasMaxLength(200);
+        signals.Property(s => s.FirstSoundKey).HasMaxLength(SimilaritySignals.SoundKeyMaxLength);
+        signals.Property(s => s.SecondSoundKey).HasMaxLength(SimilaritySignals.SoundKeyMaxLength);
     }
 }

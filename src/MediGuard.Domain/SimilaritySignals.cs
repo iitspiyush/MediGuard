@@ -16,4 +16,7 @@ public sealed record SimilaritySignals(
     string SecondSoundKey,
     double? IngredientOverlap,
     bool LooksAlike,
-    bool SoundsAlike);
+    bool SoundsAlike)
+{
+    public const int SoundKeyMaxLength = 200;
+}

@@ -19,7 +19,7 @@ public class LasaDetectorTests
     ];
 
     private static LasaDetector CreateDetector(double minimumScore = 0.70) =>
-        new(new DetectionOptions { MinimumScore = minimumScore, MaxScreeningResults = 50 });
+        new(new DetectionOptions { ScreeningMinimumScore = minimumScore, ReviewMinimumScore = minimumScore, MaxScreeningResults = 50 });
 
     [Fact]
     public void Screening_ranks_the_closest_existing_names_first()
@@ -131,6 +131,6 @@ public class LasaDetectorTests
     [InlineData(1.1)]
     public void Rejects_an_out_of_range_threshold(double minimumScore)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new LasaDetector(new DetectionOptions { MinimumScore = minimumScore }));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new LasaDetector(new DetectionOptions { ReviewMinimumScore = minimumScore }));
     }
 }

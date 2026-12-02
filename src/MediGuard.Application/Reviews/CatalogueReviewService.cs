@@ -50,7 +50,7 @@ public class CatalogueReviewService(
         if (catalogue.Count < 2)
             throw new RequestValidationException("Add at least two medicines to the catalogue before running a review.");
 
-        var review = new CatalogueReview(organisationId, currentUser.UserId!, catalogue.Count, options.MinimumScore);
+        var review = new CatalogueReview(organisationId, currentUser.UserId!, catalogue.Count, options.ReviewMinimumScore);
         foreach (var pair in detector.FindPairs(catalogue))
             review.AddPair(pair.FirstMedicineId, pair.SecondMedicineId, DetectionMapping.ToSignals(pair.Match), pair.Match.Reasons);
 

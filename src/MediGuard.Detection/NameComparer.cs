@@ -49,9 +49,10 @@ internal sealed record PreparedName(string Normalized, string Compact, string So
         if (normalized.Length == 0)
             return null;
 
-        // Spacing and hyphenation are neither seen nor heard reliably ("Pan-D" vs "PanD"),
-        // so character-level signals compare the names with spaces removed.
+        // Spacing and hyphenation are not seen reliably ("Pan-D" vs "PanD"), so spelling
+        // signals compare the names with spaces removed. The sound key keeps the words,
+        // because a single-letter word is spoken as its letter name.
         var compact = normalized.Replace(" ", "");
-        return new PreparedName(normalized, compact, PhoneticKey.Encode(compact));
+        return new PreparedName(normalized, compact, PhoneticKey.Encode(normalized));
     }
 }

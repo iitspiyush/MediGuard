@@ -37,9 +37,13 @@ internal static class DetectionMapping
         match.Name.JaroWinklerSimilarity,
         match.Name.BigramSimilarity,
         match.Name.EditDistance,
-        match.Name.FirstPhoneticKey,
-        match.Name.SecondPhoneticKey,
+        Truncate(match.Name.FirstPhoneticKey),
+        Truncate(match.Name.SecondPhoneticKey),
         match.Context.IngredientOverlap,
         match.Basis.HasFlag(MatchBasis.LookAlike),
         match.Basis.HasFlag(MatchBasis.SoundAlike));
+
+    // Sound keys are stored for display only; a very long name can produce a key longer than the column.
+    private static string Truncate(string soundKey) =>
+        soundKey.Length <= SimilaritySignals.SoundKeyMaxLength ? soundKey : soundKey[..SimilaritySignals.SoundKeyMaxLength];
 }

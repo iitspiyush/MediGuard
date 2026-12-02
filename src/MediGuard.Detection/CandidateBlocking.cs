@@ -8,61 +8,66 @@ namespace MediGuard.Detection;
 /// </summary>
 /// <remarks>
 /// Blocking trades a small loss of recall for speed: two names that share no
-/// starting letter or sound and fewer than two bigrams are never compared. Such
-/// pairs are very unlikely to clear the ranking threshold anyway.
+/// starting letter or sound and fewer than two bigrams are never compared. On the
+/// published-pair benchmark the only pairs it skips score 0.43, far below either
+/// cut-off (docs/detection-evaluation.md). The index is read-only once built, so
+/// several threads can query it at the same time.
 /// </remarks>
-internal static class CandidateBlocking
+internal sealed class CandidateBlocking
 {
     private const int MinimumSharedBigrams = 2;
 
-    public static IEnumerable<(int First, int Second)> FindPairs(IReadOnlyList<PreparedName> names)
+    private readonly Dictionary<string, List<int>> _bigramPostings = [];
+    private readonly Dictionary<string, List<int>> _startPostings = [];
+    private readonly List<HashSet<string>> _bigramsByName;
+    private readonly List<string[]> _startsByName;
+
+    public CandidateBlocking(IReadOnlyList<PreparedName> names)
     {
-        var bigramPostings = new Dictionary<string, List<int>>();
-        var startPostings = new Dictionary<string, List<int>>();
-        var bigramsByName = new List<HashSet<string>>(names.Count);
-        var startsByName = new List<string[]>(names.Count);
+        _bigramsByName = new List<HashSet<string>>(names.Count);
+        _startsByName = new List<string[]>(names.Count);
 
         for (var i = 0; i < names.Count; i++)
         {
             var bigrams = Bigrams(names[i].Compact);
             var starts = StartKeys(names[i]);
-            bigramsByName.Add(bigrams);
-            startsByName.Add(starts);
+            _bigramsByName.Add(bigrams);
+            _startsByName.Add(starts);
 
             foreach (var bigram in bigrams)
-                AddPosting(bigramPostings, bigram, i);
+                AddPosting(_bigramPostings, bigram, i);
             foreach (var start in starts)
-                AddPosting(startPostings, start, i);
+                AddPosting(_startPostings, start, i);
         }
+    }
 
-        for (var i = 0; i < names.Count; i++)
+    /// <summary>Indexes j &gt; i (in ascending order) that should be compared with name i.</summary>
+    public IReadOnlyList<int> CandidatesAfter(int i)
+    {
+        var candidates = new HashSet<int>();
+
+        foreach (var start in _startsByName[i])
+            candidates.UnionWith(_startPostings[start].Where(j => j > i));
+
+        var sharedBigramCounts = new Dictionary<int, int>();
+        foreach (var bigram in _bigramsByName[i])
         {
-            var candidates = new HashSet<int>();
-
-            foreach (var start in startsByName[i])
-                candidates.UnionWith(startPostings[start].Where(j => j > i));
-
-            var sharedBigramCounts = new Dictionary<int, int>();
-            foreach (var bigram in bigramsByName[i])
+            foreach (var j in _bigramPostings[bigram])
             {
-                foreach (var j in bigramPostings[bigram])
-                {
-                    if (j > i)
-                        sharedBigramCounts[j] = sharedBigramCounts.GetValueOrDefault(j) + 1;
-                }
+                if (j > i)
+                    sharedBigramCounts[j] = sharedBigramCounts.GetValueOrDefault(j) + 1;
             }
-
-            foreach (var (j, shared) in sharedBigramCounts)
-            {
-                // Very short names have fewer than two bigrams; one shared is all they can offer.
-                var required = Math.Min(MinimumSharedBigrams, Math.Min(bigramsByName[i].Count, bigramsByName[j].Count));
-                if (shared >= required)
-                    candidates.Add(j);
-            }
-
-            foreach (var j in candidates.Order())
-                yield return (i, j);
         }
+
+        foreach (var (j, shared) in sharedBigramCounts)
+        {
+            // Very short names have fewer than two bigrams; one shared is all they can offer.
+            var required = Math.Min(MinimumSharedBigrams, Math.Min(_bigramsByName[i].Count, _bigramsByName[j].Count));
+            if (shared >= required)
+                candidates.Add(j);
+        }
+
+        return candidates.Order().ToList();
     }
 
     private static string[] StartKeys(PreparedName name) =>

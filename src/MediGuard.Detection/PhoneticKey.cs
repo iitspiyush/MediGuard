@@ -13,6 +13,9 @@ namespace MediGuard.Detection;
 /// English speech: PH/F, soft and hard C, V/W merging, Z heard as J, aspirated
 /// consonants (BH, DH, KH...) and EE/OO vowel spellings. They are heuristics chosen
 /// for screening, not a validated pronunciation model.
+/// A word that is a single letter, such as the modifier in "Pan-D" or "Telma-H", is
+/// spoken as the letter's name ("dee", "aitch"), so it is spelt out before encoding.
+/// Otherwise "Telma H" would encode exactly like "Telma", because H after a vowel is silent.
 /// </remarks>
 public static class PhoneticKey
 {
@@ -21,7 +24,8 @@ public static class PhoneticKey
         ArgumentNullException.ThrowIfNull(name);
 
         // Only Latin letters can be mapped; digits and other scripts are ignored.
-        var letters = name.ToUpperInvariant().Where(c => c is >= 'A' and <= 'Z').ToArray();
+        var letters = string.Concat(LatinWords(name.ToUpperInvariant())
+            .Select(word => word.Length == 1 ? LetterNames[word[0] - 'A'] : word)).ToCharArray();
         var key = new StringBuilder(letters.Length);
 
         for (var i = 0; i < letters.Length; i++)
@@ -101,6 +105,34 @@ public static class PhoneticKey
                 key.Append(c);
         }
     }
+
+    private static IEnumerable<string> LatinWords(string upper)
+    {
+        var word = new StringBuilder();
+        foreach (var c in upper)
+        {
+            if (c is >= 'A' and <= 'Z')
+            {
+                word.Append(c);
+            }
+            else if (word.Length > 0)
+            {
+                yield return word.ToString();
+                word.Clear();
+            }
+        }
+
+        if (word.Length > 0)
+            yield return word.ToString();
+    }
+
+    // How letters are read aloud in Indian English, spelt so the rules below apply
+    // to them like any other word (e.g. "zed" becomes JED through the Z → J rule).
+    private static readonly string[] LetterNames =
+    [
+        "E", "BI", "SI", "DI", "I", "EF", "JI", "ECH", "AI", "JE", "KE", "EL", "EM",
+        "EN", "O", "PI", "KYU", "AR", "ES", "TI", "YU", "VI", "DABLYU", "EKS", "VAI", "ZED"
+    ];
 
     private static bool IsVowel(char c) => c is 'A' or 'E' or 'I' or 'O' or 'U';
 }

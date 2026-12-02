@@ -44,6 +44,25 @@ public class PhoneticKeyTests
     }
 
     [Theory]
+    [InlineData("TELMA H", "TELMAECH")]   // H as a word is "aitch", not a silent letter
+    [InlineData("PAN D", "PANDI")]
+    [InlineData("TAXIM O", "TAKSIMO")]
+    [InlineData("STAMLO Z", "STAMLOJED")] // "zed", with Z heard as J
+    public void Single_letter_words_are_spoken_as_letter_names(string name, string expected)
+    {
+        Assert.Equal(expected, PhoneticKey.Encode(name));
+    }
+
+    [Fact]
+    public void A_single_letter_modifier_does_not_vanish_from_the_sound_key()
+    {
+        var comparison = NameComparer.Compare("Telma 40", "Telma-H");
+
+        Assert.NotEqual(comparison.FirstPhoneticKey, comparison.SecondPhoneticKey);
+        Assert.True(comparison.PhoneticSimilarity < 1.0);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("650")]
     [InlineData("डोलो")]
