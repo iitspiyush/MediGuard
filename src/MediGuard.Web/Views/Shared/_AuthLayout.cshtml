@@ -1,0 +1,64 @@
+@* Layout for signed-out pages such as sign-in: product introduction beside the form. *@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>@ViewData["Title"] · MediGuard</title>
+    <script src="~/js/theme-init.js" asp-append-version="true"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="auth-shell">
+        <section class="auth-showcase" aria-label="About MediGuard">
+            <a class="brand" href="/">
+                <span class="brand-mark">@Icon.Svg("logo")</span>
+                <span>MediGuard<span class="brand-tag">LASA name screening</span></span>
+            </a>
+            <div class="auth-headline">
+                <h2>Catch confusable medicine names before they reach patients.</h2>
+                <p>Look-alike and sound-alike screening built for Indian brand names, for pharmaceutical companies and hospital pharmacy teams.</p>
+                <ul class="auth-points">
+                    <li>
+                        <span class="stat-icon">@Icon.Svg("scan")</span>
+                        <div><strong>Brand name screening</strong><span>Check a proposed name against the reference catalogue, with explained results.</span></div>
+                    </li>
+                    <li>
+                        <span class="stat-icon">@Icon.Svg("pairs")</span>
+                        <div><strong>Catalogue review</strong><span>Find confusable pairs in your formulary and record each decision.</span></div>
+                    </li>
+                    <li>
+                        <span class="stat-icon">@Icon.Svg("shield")</span>
+                        <div><strong>Private to your organisation</strong><span>Every catalogue, screening and decision stays with your organisation and is audited.</span></div>
+                    </li>
+                </ul>
+            </div>
+            <p class="auth-disclaimer">
+                MediGuard is a screening aid. Similarity scores are text-comparison signals for human review, not
+                probabilities of medication error or a clinical, regulatory or medical-safety decision.
+            </p>
+        </section>
+        <main class="auth-panel" id="main">
+            <div class="auth-panel-top">
+                <a class="brand d-lg-none" href="/"><span class="brand-mark">@Icon.Svg("logo")</span>MediGuard</a>
+                <span class="d-none d-lg-block"></span>
+                <button type="button" class="icon-button theme-toggle" data-theme-toggle aria-label="Switch theme" title="Switch theme">
+                    <span class="icon-moon">@Icon.Svg("moon")</span>
+                    <span class="icon-sun">@Icon.Svg("sun")</span>
+                </button>
+            </div>
+            <div class="auth-form-wrap">
+                <div class="auth-card">
+                    @RenderBody()
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

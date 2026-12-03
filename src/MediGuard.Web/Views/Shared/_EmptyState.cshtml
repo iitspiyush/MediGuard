@@ -1,0 +1,11 @@
+@model EmptyState
+@* A friendly placeholder for lists with nothing to show, optionally with one next step. *@
+<div class="empty-state">
+    <div class="empty-state-icon">@Icon.Svg(Model.Icon)</div>
+    <h3>@Model.Title</h3>
+    <p>@Model.Text</p>
+    @if (Model.ActionText is not null && Model.ActionUrl is not null)
+    {
+        <a class="btn btn-primary" href="@Model.ActionUrl">@Model.ActionText</a>
+    }
+</div>

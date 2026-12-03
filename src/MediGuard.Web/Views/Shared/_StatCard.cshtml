@@ -1,0 +1,20 @@
+@model StatCard
+@{
+    void Body()
+    {
+        <div class="stat-top">
+            <span class="stat-label">@Model.Label</span>
+            <span class="stat-icon @Model.Tone">@Icon.Svg(Model.Icon)</span>
+        </div>
+        <div class="stat-value">@Model.Value.ToString("N0")</div>
+        <div class="stat-hint">@Model.Hint</div>
+    }
+}
+@if (Model.Url is not null)
+{
+    <a class="stat-card" href="@Model.Url">@{ Body(); }</a>
+}
+else
+{
+    <div class="stat-card">@{ Body(); }</div>
+}

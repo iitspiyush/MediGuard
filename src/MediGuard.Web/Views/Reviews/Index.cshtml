@@ -2,40 +2,64 @@
 @{
     ViewData["Title"] = "Catalogue reviews";
     var canRun = (await Authorization.AuthorizeAsync(User, Policies.ManageCatalogue)).Succeeded;
+    var hasActive = Model.Any(r => r.Status is ReviewRunStatus.Queued or ReviewRunStatus.Running);
+    if (hasActive)
+        ViewData["RefreshSeconds"] = 5;
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Catalogue reviews</h1>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Catalogue reviews</h1>
+        <p class="page-subtitle">Each review compares every medicine in your catalogue with the others and lists pairs that look or sound alike, for human review.</p>
+    </div>
     @if (canRun)
     {
-        <form method="post" asp-action="Run">
-            <button type="submit" class="btn btn-primary">Run a new review</button>
-        </form>
+        <div class="page-actions">
+            <form method="post" asp-action="Run"
+                  data-confirm="Analyse every medicine in your catalogue for look-alike and sound-alike pairs? The review runs in the background and this can take a minute for large catalogues."
+                  data-confirm-title="Run a catalogue review" data-confirm-button="Run review">
+                <button type="submit" class="btn btn-primary" data-loading-text="Queuing…">
+                    <span class="spinner-border spinner-border-sm btn-spinner" aria-hidden="true"></span>
+                    <span class="btn-icon">@Icon.Svg("refresh")</span>
+                    <span class="btn-label">Run a new review</span>
+                </button>
+            </form>
+        </div>
     }
 </div>
-<p class="text-muted">Each review compares every medicine in your catalogue with the others and lists pairs that look or sound alike, for human review.</p>
-@if (Model.Count == 0)
+@if (hasActive)
 {
-    <p class="text-muted">No reviews have been run yet.</p>
-}
-else
-{
-    <div class="table-responsive">
-    <table class="table table-hover">
-        <thead><tr><th>Requested (UTC)</th><th>Status</th><th class="text-end">Medicines</th><th class="text-end">Pairs flagged</th><th class="text-end">Pending</th><th class="text-end">Confirmed</th><th class="text-end">Threshold</th></tr></thead>
-        <tbody>
-        @foreach (var review in Model)
-        {
-            <tr>
-                <td><a asp-action="Details" asp-route-id="@review.Id">@review.RequestedAt.ToString("d MMM yyyy HH:mm")</a></td>
-                <td><partial name="_ReviewRunStatus" model="review.Status" /></td>
-                <td class="text-end">@review.MedicineCount</td>
-                <td class="text-end">@review.PairCount</td>
-                <td class="text-end">@review.PendingCount</td>
-                <td class="text-end">@review.ConfirmedCount</td>
-                <td class="text-end">@review.MinimumScore.ToString("0.00")</td>
-            </tr>
-        }
-        </tbody>
-    </table>
+    <div class="alert alert-info">
+        <span class="spinner-border spinner-border-sm mt-1" aria-hidden="true"></span>
+        <div>A review is being processed in the background. This page refreshes automatically.</div>
     </div>
 }
+<div class="card table-card">
+    @if (Model.Count == 0)
+    {
+        <partial name="_EmptyState" model="@(new EmptyState("pairs", "No reviews yet", canRun
+            ? "No reviews have been run yet. Run a review to find confusable pairs in your catalogue."
+            : "No reviews have been run yet. A pharmacist runs reviews; flagged pairs appear here for your decision."))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Requested (UTC)</th><th>Status</th><th class="num d-none d-md-table-cell">Medicines</th><th class="num">Pairs flagged</th><th class="num">Pending</th><th class="num d-none d-sm-table-cell">Confirmed</th><th class="num d-none d-lg-table-cell">Threshold</th></tr></thead>
+                <tbody>
+                @foreach (var review in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap"><a asp-action="Details" asp-route-id="@review.Id">@review.RequestedAt.ToString("d MMM yyyy HH:mm")</a></td>
+                        <td><partial name="_ReviewRunStatus" model="review.Status" /></td>
+                        <td class="num d-none d-md-table-cell">@review.MedicineCount</td>
+                        <td class="num">@review.PairCount</td>
+                        <td class="num">@review.PendingCount</td>
+                        <td class="num d-none d-sm-table-cell">@review.ConfirmedCount</td>
+                        <td class="num d-none d-lg-table-cell">@review.MinimumScore.ToString("0.00")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

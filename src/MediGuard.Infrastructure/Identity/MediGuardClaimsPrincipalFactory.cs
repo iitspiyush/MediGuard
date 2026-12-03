@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 namespace MediGuard.Infrastructure.Identity;
 
 /// <summary>
-/// Adds the user's organisation to their sign-in claims, so data isolation and
+/// Adds the user's display name and organisation to their sign-in claims, so data isolation and
 /// organisation-type policies work without a database lookup on every request.
 /// </summary>
 public class MediGuardClaimsPrincipalFactory(
@@ -25,13 +25,14 @@ public class MediGuardClaimsPrincipalFactory(
 
         if (user.OrganisationId is int organisationId)
         {
-            var organisationType = await db.Organisations
+            var organisation = await db.Organisations
                 .Where(o => o.Id == organisationId)
-                .Select(o => o.Type)
+                .Select(o => new { o.Type, o.Name })
                 .SingleAsync();
 
             identity.AddClaim(new Claim(MediGuardClaimTypes.OrganisationId, organisationId.ToString(CultureInfo.InvariantCulture)));
-            identity.AddClaim(new Claim(MediGuardClaimTypes.OrganisationType, organisationType.ToString()));
+            identity.AddClaim(new Claim(MediGuardClaimTypes.OrganisationType, organisation.Type.ToString()));
+            identity.AddClaim(new Claim(MediGuardClaimTypes.OrganisationName, organisation.Name));
         }
 
         return identity;

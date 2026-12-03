@@ -1,0 +1,17 @@
+@* One-off messages set by the previous request (TempData), e.g. after saving or when an action was refused. *@
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="status">
+        @Icon.Svg("check-circle")
+        <div>@message</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+    </div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        @Icon.Svg("alert-circle")
+        <div>@error</div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+    </div>
+}

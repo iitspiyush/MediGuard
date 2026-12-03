@@ -1,20 +1,34 @@
 @model ImportSummary
 @{
     ViewData["Title"] = "Import result";
+    var scope = User.IsInRole(Roles.Administrator) ? CatalogueScope.Reference : CatalogueScope.Organisation;
 }
-<h1 class="h3">Import complete</h1>
-<p>
-    <strong>@Model.ImportedCount</strong> medicine(s) imported from <strong>@Model.FileName</strong> (@Model.SourceName);
-    <strong>@Model.RejectedCount</strong> row(s) rejected.
-</p>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Import complete</h1>
+        <p class="page-subtitle">From <strong class="text-break">@Model.FileName</strong> (@Model.SourceName)</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" asp-action="Import">@Icon.Svg("upload") Import another file</a>
+        <a class="btn btn-primary" asp-action="Index" asp-route-scope="@scope">View catalogue</a>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4"><partial name="_StatCard" model="@(new StatCard("Imported", Model.ImportedCount, "medicine(s) added", "check-circle"))" /></div>
+    <div class="col-6 col-md-4"><partial name="_StatCard" model="@(new StatCard("Rejected", Model.RejectedCount, "row(s) not imported", "x-circle", Model.RejectedCount > 0 ? "tone-coral" : ""))" /></div>
+</div>
 @if (Model.Problems.Count > 0)
 {
-    <h2 class="h6">Rows that were not imported</h2>
-    <ul class="small">
-        @foreach (var problem in Model.Problems)
-        {
-            <li>@problem</li>
-        }
-    </ul>
+    <div class="card">
+        <div class="card-body">
+            <h2 class="card-title">Rows that were not imported</h2>
+            <p class="card-subtitle-text mb-3">Correct these rows in the file and import it again; rows already imported are skipped.</p>
+            <ul class="small mb-0">
+                @foreach (var problem in Model.Problems)
+                {
+                    <li>@problem</li>
+                }
+            </ul>
+        </div>
+    </div>
 }
-<a class="btn btn-primary" asp-action="Index" asp-route-scope="@(User.IsInRole(Roles.Administrator) ? CatalogueScope.Reference : CatalogueScope.Organisation)">View catalogue</a>

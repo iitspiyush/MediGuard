@@ -1,22 +1,40 @@
 @{
     ViewData["Title"] = "About";
 }
-<h1 class="h3">About MediGuard</h1>
-<p>
-    MediGuard helps find Look-Alike Sound-Alike (LASA) medicine names in the Indian market. It supports two workflows:
-    pharmaceutical companies screening a proposed brand name against existing medicines, and hospitals reviewing
-    their own catalogue for confusable pairs.
-</p>
-<h2 class="h5 mt-4">How names are compared</h2>
-<ul>
-    <li>Names are normalised first: strengths ("650 mg"), bare numbers and dosage-form words ("Tab", "Syrup") are removed.</li>
-    <li><strong>Look-alike</strong> is the mean of Levenshtein, Jaro-Winkler and character-bigram similarity.</li>
-    <li><strong>Sound-alike</strong> compares sound keys built with rules for Indian brand spellings and Indian English speech (for example PH/F, V/W and Z/J).</li>
-    <li>The ranking score is the stronger of the two. Ingredients, dosage form and strength are shown as context.</li>
-</ul>
-<h2 class="h5 mt-4">Limits</h2>
-<p>
-    Scores are technical text-comparison signals between 0 and 1. They are not probabilities of a medication error and have
-    not been clinically validated. MediGuard does not provide clinical, regulatory or medical-safety approval; every flagged
-    name or pair needs review by qualified people.
-</p>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">About MediGuard</h1>
+        <p class="page-subtitle">
+            MediGuard helps find Look-Alike Sound-Alike (LASA) medicine names in the Indian market. It supports two workflows:
+            pharmaceutical companies screening a proposed brand name against existing medicines, and hospitals reviewing
+            their own catalogue for confusable pairs.
+        </p>
+    </div>
+</div>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="card-title mb-3">How names are compared</h2>
+                <ul class="reason-list mb-0">
+                    <li>Names are normalised first: strengths ("650 mg"), bare numbers and dosage-form words ("Tab", "Syrup") are removed.</li>
+                    <li><strong>Look-alike</strong> is the mean of Levenshtein, Jaro-Winkler and character-bigram similarity.</li>
+                    <li><strong>Sound-alike</strong> compares sound keys built with rules for Indian brand spellings and Indian English speech (for example PH/F, V/W and Z/J).</li>
+                    <li>The ranking score is the stronger of the two. Ingredients, dosage form and strength are shown as context.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="card-title mb-3">Limits</h2>
+                <p class="mb-0">
+                    Scores are technical text-comparison signals between 0 and 1. They are not probabilities of a medication error and have
+                    not been clinically validated. MediGuard does not provide clinical, regulatory or medical-safety approval; every flagged
+                    name or pair needs review by qualified people.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

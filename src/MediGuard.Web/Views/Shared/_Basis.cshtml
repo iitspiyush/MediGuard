@@ -1,9 +1,9 @@
 @model (bool LooksAlike, bool SoundsAlike)
 @if (Model.LooksAlike)
 {
-    <span class="badge text-bg-info">Look-alike</span>
+    <span class="status status-plain status-primary" title="Spelling is similar">Look-alike</span>
 }
 @if (Model.SoundsAlike)
 {
-    <span class="badge text-bg-warning">Sound-alike</span>
+    <span class="status status-plain status-accent" title="Pronunciation is similar">Sound-alike</span>
 }

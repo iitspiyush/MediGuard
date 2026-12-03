@@ -2,43 +2,76 @@
 @{
     ViewData["Title"] = "Add user";
 }
-<h1 class="h3">Add a user</h1>
-<form method="post" asp-action="CreateUser" class="col-lg-6">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-    <div class="mb-3">
-        <label asp-for="Form.DisplayName" class="form-label"></label>
-        <input asp-for="Form.DisplayName" class="form-control" />
-        <span asp-validation-for="Form.DisplayName" class="text-danger small"></span>
+<nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Dashboard</a></li>
+        <li class="breadcrumb-item"><a asp-action="Users">Users</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Add user</li>
+    </ol>
+</nav>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Add a user</h1>
+        <p class="page-subtitle">The account belongs to one organisation. Its role must fit the organisation type: brand screeners work for pharmaceutical companies, pharmacists and reviewers for hospitals.</p>
     </div>
-    <div class="mb-3">
-        <label asp-for="Form.Email" class="form-label"></label>
-        <input asp-for="Form.Email" class="form-control" autocomplete="off" />
-        <span asp-validation-for="Form.Email" class="text-danger small"></span>
+</div>
+<div class="row">
+    <div class="col-lg-8 col-xl-6">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="CreateUser">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="Form.DisplayName" class="form-label"></label>
+                        <input asp-for="Form.DisplayName" class="form-control" />
+                        <span asp-validation-for="Form.DisplayName" class="small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Form.Email" class="form-label"></label>
+                        <input asp-for="Form.Email" class="form-control" autocomplete="off" />
+                        <span asp-validation-for="Form.Email" class="small"></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Form.OrganisationId" class="form-label"></label>
+                            <select asp-for="Form.OrganisationId" class="form-select"
+                                    asp-items="@(Model.Organisations.Select(o => new SelectListItem($"{o.Name} ({o.Type})", o.Id.ToString())))">
+                                <option value="">Choose…</option>
+                            </select>
+                            <span asp-validation-for="Form.OrganisationId" class="small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Form.Role" class="form-label"></label>
+                            <select asp-for="Form.Role" class="form-select">
+                                <option value="@Roles.BrandScreener">Brand screener (pharmaceutical company)</option>
+                                <option value="@Roles.Pharmacist">Pharmacist (hospital)</option>
+                                <option value="@Roles.Reviewer">Reviewer (hospital)</option>
+                            </select>
+                            <span asp-validation-for="Form.Role" class="small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="Form.Password" class="form-label"></label>
+                        <div class="password-field">
+                            <input asp-for="Form.Password" class="form-control" autocomplete="new-password" />
+                            <button type="button" class="password-toggle" data-password-toggle="Form_Password" aria-label="Show password" aria-pressed="false" aria-controls="Form_Password">
+                                <span class="icon-eye">@Icon.Svg("eye")</span>
+                                <span class="icon-eye-off">@Icon.Svg("eye-off")</span>
+                            </button>
+                        </div>
+                        <div class="form-text">At least 10 characters with upper and lower case letters, a digit and a symbol. Share it with the user through a secure channel.</div>
+                        <span asp-validation-for="Form.Password" class="small"></span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary" data-loading-text="Creating…">
+                            <span class="spinner-border spinner-border-sm btn-spinner" aria-hidden="true"></span>
+                            <span class="btn-label">Create user</span>
+                        </button>
+                        <a asp-action="Users" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
-    <div class="mb-3">
-        <label asp-for="Form.OrganisationId" class="form-label"></label>
-        <select asp-for="Form.OrganisationId" class="form-select"
-                asp-items="@(Model.Organisations.Select(o => new SelectListItem($"{o.Name} ({o.Type})", o.Id.ToString())))">
-            <option value="">Choose…</option>
-        </select>
-        <span asp-validation-for="Form.OrganisationId" class="text-danger small"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="Form.Role" class="form-label"></label>
-        <select asp-for="Form.Role" class="form-select">
-            <option value="@Roles.BrandScreener">Brand screener (pharmaceutical company)</option>
-            <option value="@Roles.Pharmacist">Pharmacist (hospital)</option>
-            <option value="@Roles.Reviewer">Reviewer (hospital)</option>
-        </select>
-        <span asp-validation-for="Form.Role" class="text-danger small"></span>
-    </div>
-    <div class="mb-3">
-        <label asp-for="Form.Password" class="form-label"></label>
-        <input asp-for="Form.Password" class="form-control" autocomplete="new-password" />
-        <div class="form-text">At least 10 characters with upper and lower case letters, a digit and a symbol.</div>
-        <span asp-validation-for="Form.Password" class="text-danger small"></span>
-    </div>
-    <button type="submit" class="btn btn-primary">Create user</button>
-    <a asp-action="Users" class="btn btn-link">Cancel</a>
-</form>
+</div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

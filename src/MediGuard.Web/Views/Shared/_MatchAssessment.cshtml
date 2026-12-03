@@ -2,10 +2,10 @@
 @{
     var (css, label) = Model switch
     {
-        MatchAssessment.Concern => ("text-bg-danger", "Concern"),
-        MatchAssessment.NotAConcern => ("text-bg-secondary", "Not a concern"),
-        MatchAssessment.NeedsDiscussion => ("text-bg-warning", "Needs discussion"),
-        _ => ("text-bg-light border", "Awaiting assessment")
+        MatchAssessment.Concern => ("status-danger", "Concern"),
+        MatchAssessment.NotAConcern => ("status-neutral", "Not a concern"),
+        MatchAssessment.NeedsDiscussion => ("status-warning", "Needs discussion"),
+        _ => ("status-info", "Awaiting assessment")
     };
 }
-<span class="badge @css">@label</span>
+<span class="status @css">@label</span>

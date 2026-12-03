@@ -1,30 +1,65 @@
 @model ImportFormModel
 @{
     ViewData["Title"] = "Import catalogue";
+    var isAdministrator = User.IsInRole(Roles.Administrator);
+    var scope = isAdministrator ? CatalogueScope.Reference : CatalogueScope.Organisation;
 }
-<h1 class="h3">Import a catalogue CSV</h1>
-<p class="text-muted">
-    @(User.IsInRole(Roles.Administrator) ? "Rows are added to the shared reference catalogue." : "Rows are added to your organisation's catalogue.")
-    Rows already in the catalogue (same brand name and dosage form) are skipped and reported.
-</p>
-<form method="post" asp-action="Import" enctype="multipart/form-data" class="col-lg-7">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-    <div class="mb-3">
-        <label asp-for="File" class="form-label"></label>
-        <input asp-for="File" type="file" accept=".csv" class="form-control" />
-        <span asp-validation-for="File" class="text-danger small"></span>
+<nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Dashboard</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-scope="@scope">@(isAdministrator ? "Reference catalogue" : "Our catalogue")</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Import CSV</li>
+    </ol>
+</nav>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Import a catalogue CSV</h1>
+        <p class="page-subtitle">
+            @(isAdministrator ? "Rows are added to the shared reference catalogue." : "Rows are added to your organisation's catalogue.")
+            Rows already in the catalogue (same brand name and dosage form) are skipped and reported.
+        </p>
     </div>
-    <div class="mb-3">
-        <label asp-for="SourceName" class="form-label"></label>
-        <input asp-for="SourceName" class="form-control" placeholder="e.g. Hospital formulary, March 2026" />
-        <div class="form-text">Recorded with every imported medicine so its origin can be traced.</div>
-        <span asp-validation-for="SourceName" class="text-danger small"></span>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" asp-action="Imports">@Icon.Svg("archive") Import history</a>
     </div>
-    <button type="submit" class="btn btn-primary">Import</button>
-</form>
-<h2 class="h6 mt-4">Expected format</h2>
-<pre class="bg-light p-3 small">BrandName,Ingredients,DosageForm,Manufacturer
+</div>
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="Import" enctype="multipart/form-data">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="File" class="form-label"></label>
+                        <input asp-for="File" type="file" accept=".csv" class="form-control" />
+                        <div class="form-text">Up to @CatalogueCsvParser.MaxRows rows and 2 MB per file.</div>
+                        <span asp-validation-for="File" class="small"></span>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="SourceName" class="form-label"></label>
+                        <input asp-for="SourceName" class="form-control" placeholder="e.g. Hospital formulary, March 2026" />
+                        <div class="form-text">Recorded with every imported medicine so its origin can be traced.</div>
+                        <span asp-validation-for="SourceName" class="small"></span>
+                    </div>
+                    <button type="submit" class="btn btn-primary" data-loading-text="Importing…">
+                        <span class="spinner-border spinner-border-sm btn-spinner" aria-hidden="true"></span>
+                        <span class="btn-icon">@Icon.Svg("upload")</span>
+                        <span class="btn-label">Import</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="card-title">Expected format</h2>
+                <p class="card-subtitle-text">BrandName and Ingredients are required; columns can be in any order.</p>
+                <pre class="code-sample mb-0">BrandName,Ingredients,DosageForm,Manufacturer
 Dolo 650,Paracetamol 650 mg,Tablet,
 Augmentin 625 Duo,"Amoxicillin 500 mg + Clavulanic Acid 125 mg",Tablet,</pre>
-<p class="small text-muted">BrandName and Ingredients are required; columns can be in any order. Up to @CatalogueCsvParser.MaxRows rows and 2 MB per file.</p>
+            </div>
+        </div>
+    </div>
+</div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }

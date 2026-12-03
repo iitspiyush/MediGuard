@@ -1,0 +1,98 @@
+@model DashboardViewModel
+@{
+    var data = Model.Screener!;
+    var screeningsUrl = Url.Action("Index", "Screenings");
+    var toAssess = data.Screenings.Where(s => s.Status is ScreeningStatus.AwaitingReview or ScreeningStatus.NeedsDiscussion).Take(5).ToList();
+}
+<section class="welcome-banner">
+    <div class="eyebrow">Brand name screening · @Model.Profile.Scope</div>
+    <h1>@ViewData["Greeting"], @Model.Profile.DisplayName</h1>
+    <p>Check proposed brand names against @data.ReferenceCount.ToString("N0") medicines in the reference catalogue before they go to market, and record your assessment of every similar name.</p>
+    <div class="welcome-actions">
+        <a class="btn btn-primary" asp-controller="Screenings" asp-action="Create">@Icon.Svg("scan") Screen a new name</a>
+        <a class="btn btn-outline-secondary" asp-controller="Screenings" asp-action="Index">Screening history</a>
+    </div>
+</section>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Screenings", data.Screenings.Count, "Names screened by your organisation", "history", Url: screeningsUrl))" /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Matches to assess", data.MatchesToAssess, $"Across {data.AwaitingReview} screening(s) awaiting review", "clock", "tone-lavender", screeningsUrl))" /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Needs discussion", data.NeedsDiscussion, "Screenings kept open for discussion", "chat", "tone-amber", screeningsUrl))" /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Concerns recorded", data.Concerns, "Matches assessed as a concern", "alert", "tone-coral", screeningsUrl))" /></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card table-card h-100">
+            <div class="card-header section-heading mb-0">
+                <h2>Recent screenings</h2>
+                <a class="small" asp-controller="Screenings" asp-action="Index">View all</a>
+            </div>
+            @if (data.Screenings.Count == 0)
+            {
+                <partial name="_EmptyState" model="@(new EmptyState("scan", "No screenings yet", "Screen your first proposed brand name to get an explained similarity report.", "Screen a name", Url.Action("Create", "Screenings")))" />
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead><tr><th>Proposed name</th><th class="d-none d-md-table-cell">Screened (UTC)</th><th class="num">Similar</th><th>Status</th></tr></thead>
+                        <tbody>
+                        @foreach (var screening in data.Screenings.Take(5))
+                        {
+                            <tr>
+                                <td><a asp-controller="Screenings" asp-action="Details" asp-route-id="@screening.Id">@screening.ProposedName</a></td>
+                                <td class="d-none d-md-table-cell text-muted">@screening.RequestedAt.ToString("d MMM yyyy HH:mm")</td>
+                                <td class="num">@screening.MatchCount</td>
+                                <td><partial name="_ScreeningStatus" model="screening.Status" /></td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="section-heading"><h2>Needs your attention</h2></div>
+                @if (toAssess.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Nothing waiting. Every listed match has an assessment.</p>
+                }
+                else
+                {
+                    <ul class="attention-list">
+                        @foreach (var screening in toAssess)
+                        {
+                            <li class="attention-item">
+                                <span class="attention-dot @(screening.Status == ScreeningStatus.NeedsDiscussion ? "" : "tone-info")"></span>
+                                <div class="attention-body">
+                                    <div class="attention-title">@screening.ProposedName</div>
+                                    <div class="attention-text">@(screening.PendingCount > 0 ? $"{screening.PendingCount} match(es) to assess" : "Marked for discussion")</div>
+                                </div>
+                                <a class="btn btn-sm btn-outline-primary" asp-controller="Screenings" asp-action="Details" asp-route-id="@screening.Id" aria-label="Open @screening.ProposedName">Open</a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="section-heading"><h2>Quick actions</h2></div>
+                <div class="quick-actions">
+                    <a class="quick-action" asp-controller="Screenings" asp-action="Create">
+                        <span class="stat-icon">@Icon.Svg("scan")</span>
+                        <span><span class="quick-action-title">Screen a proposed name</span><span class="quick-action-text">Brand name screening against the reference catalogue</span></span>
+                    </a>
+                    <a class="quick-action" asp-controller="Catalogue" asp-action="Index" asp-route-scope="@CatalogueScope.Reference">
+                        <span class="stat-icon tone-lavender">@Icon.Svg("book")</span>
+                        <span><span class="quick-action-title">Browse the reference catalogue</span><span class="quick-action-text">The names your proposals are compared with</span></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

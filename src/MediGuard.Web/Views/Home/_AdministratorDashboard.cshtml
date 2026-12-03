@@ -1,0 +1,122 @@
+@model DashboardViewModel
+@{
+    var data = Model.Administrator!;
+    var orgUsers = data.OrganisationUsers.ToList();
+    var hospitals = data.Organisations.Count(o => o.Type == OrganisationType.Hospital);
+    var companies = data.Organisations.Count(o => o.Type == OrganisationType.PharmaceuticalCompany);
+    var disabled = orgUsers.Count(u => u.IsDisabled);
+    var lockedOut = orgUsers.Where(u => u.IsLockedOut).ToList();
+    var usersUrl = Url.Action("Users", "Admin");
+}
+<section class="welcome-banner">
+    <div class="eyebrow">Platform administration</div>
+    <h1>@ViewData["Greeting"], @Model.Profile.DisplayName</h1>
+    <p>Signed in as <strong>@Model.Profile.Email</strong>. You manage the organisations and user accounts on MediGuard and the shared reference catalogue that brand names are screened against. You cannot see any organisation's private screenings, catalogues or reviews.</p>
+    <div class="welcome-actions">
+        <a class="btn btn-primary" asp-controller="Admin" asp-action="CreateUser">@Icon.Svg("plus") Add a user</a>
+        <a class="btn btn-outline-secondary" asp-controller="Admin" asp-action="Organisations">Organisations</a>
+        <a class="btn btn-outline-secondary" asp-controller="Catalogue" asp-action="Import">Import reference data</a>
+    </div>
+</section>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Organisations", data.Organisations.Count, $"{hospitals} hospital(s) · {companies} pharmaceutical", "building", Url: Url.Action("Organisations", "Admin")))" /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Organisation users", orgUsers.Count, $"{orgUsers.Count - disabled} active · {disabled} disabled", "users", "tone-lavender", usersUrl))" /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Reference medicines", data.ReferenceCount, "Shared catalogue for screening", "book", "tone-amber", Url.Action("Index", "Catalogue", new { scope = CatalogueScope.Reference })))" /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Locked-out accounts", lockedOut.Count, "After repeated failed sign-ins", "lock", "tone-coral", usersUrl))" /></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="section-heading">
+                    <h2>Recent activity</h2>
+                    <a class="small" asp-controller="Admin" asp-action="Audit">Full audit log</a>
+                </div>
+                @if (data.RecentActivity.Count == 0)
+                {
+                    <p class="text-muted small mb-0">No audited activity yet.</p>
+                }
+                else
+                {
+                    <ul class="activity-list">
+                        @foreach (var entry in data.RecentActivity)
+                        {
+                            <li class="activity-item">
+                                <span class="stat-icon flex-shrink-0">@Icon.Svg("audit")</span>
+                                <div class="min-w-0">
+                                    <div><code>@entry.Action</code> <span class="text-muted">on @entry.EntityType #@entry.EntityId</span></div>
+                                    <div class="activity-meta">@(entry.UserName ?? "System") · @entry.OccurredAt.ToString("d MMM yyyy HH:mm") UTC</div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="section-heading"><h2>Needs your attention</h2></div>
+                @if (lockedOut.Count == 0 && data.OrganisationsWithoutUsers.Count == 0)
+                {
+                    <p class="text-muted small mb-0">Nothing needs attention. Every organisation has an active user and no account is locked out.</p>
+                }
+                else
+                {
+                    <ul class="attention-list">
+                        @foreach (var user in lockedOut)
+                        {
+                            <li class="attention-item">
+                                <span class="attention-dot tone-danger"></span>
+                                <div class="attention-body">
+                                    <div class="attention-title">@user.DisplayName is locked out</div>
+                                    <div class="attention-text">The lock lifts automatically after 15 minutes.</div>
+                                </div>
+                            </li>
+                        }
+                        @foreach (var organisation in data.OrganisationsWithoutUsers)
+                        {
+                            <li class="attention-item">
+                                <span class="attention-dot"></span>
+                                <div class="attention-body">
+                                    <div class="attention-title">@organisation.Name</div>
+                                    <div class="attention-text">No active users yet</div>
+                                </div>
+                                <a class="btn btn-sm btn-outline-primary" asp-controller="Admin" asp-action="CreateUser">Add user</a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="section-heading">
+                    <h2>Reference imports</h2>
+                    <a class="small" asp-controller="Catalogue" asp-action="Imports">History</a>
+                </div>
+                @if (data.Imports.Count == 0)
+                {
+                    <p class="text-muted small mb-0">No reference catalogue imports yet.</p>
+                }
+                else
+                {
+                    <ul class="activity-list">
+                        @foreach (var batch in data.Imports.Take(3))
+                        {
+                            <li class="activity-item">
+                                <div>
+                                    <div class="fw-semibold text-break">@batch.FileName</div>
+                                    <div class="activity-meta">@batch.ImportedCount imported · @batch.RejectedCount rejected · @batch.ImportedAt.ToString("d MMM yyyy")</div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>

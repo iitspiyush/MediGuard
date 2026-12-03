@@ -1,59 +1,98 @@
 @model CatalogueIndexViewModel
 @{
-    ViewData["Title"] = "Catalogue";
+    var isReference = Model.Scope == CatalogueScope.Reference;
+    ViewData["Title"] = isReference ? "Reference catalogue" : "Our catalogue";
     string Link(int page) => Url.Action("Index", new { scope = Model.Scope, search = Model.Search, page })!;
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Medicine catalogue</h1>
-    @if (Model.CanEdit)
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Medicine catalogue</h1>
+        <p class="page-subtitle">
+            @(isReference
+                ? "The shared reference catalogue of medicines on the Indian market. Proposed brand names are screened against it."
+                : "Your hospital's own catalogue. Catalogue reviews compare these medicines with each other.")
+        </p>
+    </div>
+    @if (Model.CanEdit && (isReference == User.IsInRole(Roles.Administrator)))
     {
-        <div>
-            <a class="btn btn-primary" asp-action="Create">Add medicine</a>
-            <a class="btn btn-outline-primary" asp-action="Import">Import CSV</a>
-            <a class="btn btn-link" asp-action="Imports">Import history</a>
+        <div class="page-actions">
+            <a class="btn btn-outline-secondary" asp-action="Imports">@Icon.Svg("archive") Import history</a>
+            <a class="btn btn-outline-primary" asp-action="Import">@Icon.Svg("upload") Import CSV</a>
+            <a class="btn btn-primary" asp-action="Create">@Icon.Svg("plus") Add medicine</a>
         </div>
     }
 </div>
 
 @if (Model.CanViewOrganisationCatalogue)
 {
-    <ul class="nav nav-tabs mb-3">
-        <li class="nav-item">
-            <a class="nav-link @(Model.Scope == CatalogueScope.Organisation ? "active" : "")" asp-route-scope="@CatalogueScope.Organisation">Our catalogue</a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link @(Model.Scope == CatalogueScope.Reference ? "active" : "")" asp-route-scope="@CatalogueScope.Reference">Reference catalogue</a>
-        </li>
+    <ul class="segmented" aria-label="Catalogue">
+        <li><a class="@(!isReference ? "active" : "")" aria-current="@(!isReference ? "page" : null)" asp-route-scope="@CatalogueScope.Organisation">@Icon.Svg("pill") Our catalogue</a></li>
+        <li><a class="@(isReference ? "active" : "")" aria-current="@(isReference ? "page" : null)" asp-route-scope="@CatalogueScope.Reference">@Icon.Svg("book") Reference catalogue</a></li>
     </ul>
 }
 
-<form method="get" class="row g-2 mb-3">
-    <input type="hidden" name="scope" value="@Model.Scope" />
-    <div class="col-sm-6">
-        <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search brand name or ingredient" aria-label="Search" />
+<div class="card table-card">
+    <div class="table-toolbar">
+        <form method="get" class="search-form" role="search">
+            <input type="hidden" name="scope" value="@Model.Scope" />
+            <div class="input-icon">
+                @Icon.Svg("search")
+                <input type="search" name="search" value="@Model.Search" class="form-control" placeholder="Search brand name or ingredient" aria-label="Search brand name or ingredient" />
+            </div>
+            <button class="btn btn-outline-secondary">Search</button>
+        </form>
+        <span class="text-muted small">
+            @Model.Result.TotalCount medicine(s)
+            @if (!string.IsNullOrWhiteSpace(Model.Search))
+            {
+                <span>matching “@Model.Search” · <a asp-route-scope="@Model.Scope">Clear</a></span>
+            }
+        </span>
     </div>
-    <div class="col-auto"><button class="btn btn-outline-secondary">Search</button></div>
-</form>
 
-<p class="text-muted small">@Model.Result.TotalCount medicine(s)</p>
-
-<div class="table-responsive">
-    <table class="table table-hover">
-        <thead><tr><th>Brand name</th><th>Dosage form</th><th>Composition</th><th>Manufacturer</th></tr></thead>
-        <tbody>
-        @foreach (var medicine in Model.Result.Items)
+    @if (Model.Result.TotalCount == 0)
+    {
+        @if (!string.IsNullOrWhiteSpace(Model.Search))
         {
-            <tr>
-                <td>
-                    <a asp-action="Details" asp-route-id="@medicine.Id">@medicine.BrandName</a>
-                    @if (medicine.IsWithdrawn) { <span class="badge text-bg-secondary">Withdrawn</span> }
-                </td>
-                <td>@medicine.DosageForm</td>
-                <td>@medicine.Composition</td>
-                <td>@medicine.Manufacturer</td>
-            </tr>
+            <partial name="_EmptyState" model="@(new EmptyState("search", "No matching medicines", $"Nothing in this catalogue matches “{Model.Search}”. Try a shorter brand name or an ingredient."))" />
         }
-        </tbody>
-    </table>
+        else if (Model.CanEdit && (isReference == User.IsInRole(Roles.Administrator)))
+        {
+            <partial name="_EmptyState" model="@(new EmptyState("pill", "The catalogue is empty", "Import a CSV file or add medicines one at a time.", "Import CSV", Url.Action("Import")))" />
+        }
+        else
+        {
+            <partial name="_EmptyState" model="@(new EmptyState("pill", "The catalogue is empty", "No medicines have been added to this catalogue yet."))" />
+        }
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Brand name</th><th class="d-none d-sm-table-cell">Dosage form</th><th>Composition</th><th class="d-none d-lg-table-cell">Manufacturer</th></tr></thead>
+                <tbody>
+                @foreach (var medicine in Model.Result.Items)
+                {
+                    <tr>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@medicine.Id">@medicine.BrandName</a>
+                            @if (medicine.IsWithdrawn) { <span class="status status-neutral status-plain ms-1">Withdrawn</span> }
+                            <span class="cell-sub d-sm-none">@medicine.DosageForm</span>
+                        </td>
+                        <td class="d-none d-sm-table-cell">@medicine.DosageForm</td>
+                        <td class="text-muted">@medicine.Composition</td>
+                        <td class="d-none d-lg-table-cell text-muted">@medicine.Manufacturer</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.Result.TotalPages > 1)
+        {
+            <div class="table-footer">
+                <span>Showing @((Model.Result.Page - 1) * Model.Result.PageSize + 1)–@Math.Min(Model.Result.Page * Model.Result.PageSize, Model.Result.TotalCount) of @Model.Result.TotalCount</span>
+                <partial name="_Pager" model="(Model.Result.Page, Model.Result.TotalPages, (Func<int, string>)Link)" />
+            </div>
+        }
+    }
 </div>
-<partial name="_Pager" model="(Model.Result.Page, Model.Result.TotalPages, (Func<int, string>)Link)" />

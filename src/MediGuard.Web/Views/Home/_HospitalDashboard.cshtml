@@ -1,0 +1,165 @@
+@model DashboardViewModel
+@{
+    var data = Model.Hospital!;
+    var latest = data.LatestCompleted;
+    var reviewsUrl = Url.Action("Index", "Reviews");
+    var pendingUrl = latest is null ? reviewsUrl : Url.Action("Details", "Reviews", new { id = latest.Id, status = PairStatus.Pending });
+    var confirmedUrl = latest is null ? reviewsUrl : Url.Action("Details", "Reviews", new { id = latest.Id, status = PairStatus.Confirmed });
+    var catalogueUrl = Url.Action("Index", "Catalogue", new { scope = CatalogueScope.Organisation });
+}
+<section class="welcome-banner">
+    <div class="eyebrow">@(data.IsPharmacist ? "Pharmacy" : "Pair review") · @Model.Profile.Scope</div>
+    <h1>@ViewData["Greeting"], @Model.Profile.DisplayName</h1>
+    @if (data.IsPharmacist)
+    {
+        <p>Keep your hospital's medicine catalogue current, run catalogue reviews to find look-alike and sound-alike pairs, and record what your team decides.</p>
+    }
+    else
+    {
+        <p>Work through the medicine-name pairs flagged in your hospital's catalogue reviews and record a decision on each one.</p>
+    }
+    <div class="welcome-actions">
+        @if (data.IsPharmacist)
+        {
+            <form method="post" asp-controller="Reviews" asp-action="Run" class="d-inline"
+                  data-confirm="Analyse every medicine in your catalogue for look-alike and sound-alike pairs? The review runs in the background and this can take a minute for large catalogues."
+                  data-confirm-title="Run a catalogue review" data-confirm-button="Run review">
+                <button type="submit" class="btn btn-primary" data-loading-text="Queuing…">
+                    <span class="spinner-border spinner-border-sm btn-spinner" aria-hidden="true"></span>
+                    <span class="btn-icon">@Icon.Svg("refresh")</span>
+                    <span class="btn-label">Run a catalogue review</span>
+                </button>
+            </form>
+            <a class="btn btn-outline-secondary" asp-controller="Catalogue" asp-action="Import">@Icon.Svg("upload") Import CSV</a>
+        }
+        else if (latest is not null && latest.PendingCount > 0)
+        {
+            <a class="btn btn-primary" href="@pendingUrl">@Icon.Svg("pairs") Review pending pairs</a>
+        }
+        <a class="btn btn-outline-secondary" asp-controller="Reviews" asp-action="Index">Catalogue reviews</a>
+    </div>
+</section>
+
+@if (data.Active is { } active)
+{
+    <div class="alert alert-info">
+        <span class="spinner-border spinner-border-sm mt-1" aria-hidden="true"></span>
+        <div>
+            A catalogue review requested @active.RequestedAt.ToString("d MMM yyyy HH:mm") UTC is @active.Status.ToString().ToLowerInvariant().
+            <a asp-controller="Reviews" asp-action="Details" asp-route-id="@active.Id">Follow its progress</a>
+        </div>
+    </div>
+}
+@if (data.LatestFailed is { } failed)
+{
+    <div class="alert alert-danger">
+        @Icon.Svg("alert-circle")
+        <div>The latest catalogue review failed: @failed.FailureReason <a asp-controller="Reviews" asp-action="Details" asp-route-id="@failed.Id">View details</a></div>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Pairs pending review", latest?.PendingCount ?? 0, latest is null ? "No completed review yet" : "In the latest completed review", "clock", "tone-lavender", pendingUrl))" /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Confirmed confusable", latest?.ConfirmedCount ?? 0, latest is null ? "No completed review yet" : "Pairs confirmed in the latest review", "alert", "tone-coral", confirmedUrl))" /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Pairs flagged", latest?.PairCount ?? 0, latest is null ? "Run a review to find pairs" : $"Score of at least {latest.MinimumScore:0.00}", "pairs", Url: latest is null ? reviewsUrl : Url.Action("Details", "Reviews", new { id = latest.Id })))" /></div>
+    <div class="col-6 col-xl-3"><partial name="_StatCard" model="@(new StatCard("Catalogue entries", data.CatalogueCount, "In your hospital's catalogue", "pill", "tone-amber", catalogueUrl))" /></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card table-card h-100">
+            <div class="card-header section-heading mb-0">
+                <h2>Catalogue review history</h2>
+                <a class="small" asp-controller="Reviews" asp-action="Index">View all</a>
+            </div>
+            @if (data.Reviews.Count == 0)
+            {
+                <partial name="_EmptyState" model="@(new EmptyState("pairs", "No catalogue reviews yet",
+                    data.IsPharmacist ? "Run a review to compare every medicine in your catalogue with the others." : "A pharmacist runs reviews; flagged pairs will appear here for your decision."))" />
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead><tr><th>Requested (UTC)</th><th>Status</th><th class="num">Flagged</th><th class="num">Pending</th></tr></thead>
+                        <tbody>
+                        @foreach (var review in data.Reviews.Take(5))
+                        {
+                            <tr>
+                                <td><a asp-controller="Reviews" asp-action="Details" asp-route-id="@review.Id">@review.RequestedAt.ToString("d MMM yyyy HH:mm")</a></td>
+                                <td><partial name="_ReviewRunStatus" model="review.Status" /></td>
+                                <td class="num">@review.PairCount</td>
+                                <td class="num">@review.PendingCount</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="section-heading"><h2>Quick actions</h2></div>
+                <div class="quick-actions">
+                    @if (latest is not null && latest.PendingCount > 0)
+                    {
+                        <a class="quick-action" href="@pendingUrl">
+                            <span class="stat-icon tone-lavender">@Icon.Svg("pairs")</span>
+                            <span><span class="quick-action-title">Decide pending pairs</span><span class="quick-action-text">@latest.PendingCount pair(s) waiting for a decision</span></span>
+                        </a>
+                    }
+                    @if (data.IsPharmacist)
+                    {
+                        <a class="quick-action" asp-controller="Catalogue" asp-action="Create">
+                            <span class="stat-icon">@Icon.Svg("plus")</span>
+                            <span><span class="quick-action-title">Add a medicine</span><span class="quick-action-text">Enter one catalogue entry by hand</span></span>
+                        </a>
+                        <a class="quick-action" asp-controller="Catalogue" asp-action="Import">
+                            <span class="stat-icon tone-amber">@Icon.Svg("upload")</span>
+                            <span><span class="quick-action-title">Import a CSV</span><span class="quick-action-text">Load your formulary with its source recorded</span></span>
+                        </a>
+                    }
+                    <a class="quick-action" href="@catalogueUrl">
+                        <span class="stat-icon">@Icon.Svg("pill")</span>
+                        <span><span class="quick-action-title">Our catalogue</span><span class="quick-action-text">@data.CatalogueCount.ToString("N0") entries</span></span>
+                    </a>
+                    <a class="quick-action" asp-controller="Catalogue" asp-action="Index" asp-route-scope="@CatalogueScope.Reference">
+                        <span class="stat-icon tone-lavender">@Icon.Svg("book")</span>
+                        <span><span class="quick-action-title">Reference catalogue</span><span class="quick-action-text">@data.ReferenceCount.ToString("N0") market medicines</span></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+        @if (data.IsPharmacist)
+        {
+            <div class="card">
+                <div class="card-body">
+                    <div class="section-heading">
+                        <h2>Recent imports</h2>
+                        <a class="small" asp-controller="Catalogue" asp-action="Imports">History</a>
+                    </div>
+                    @if (data.Imports.Count == 0)
+                    {
+                        <p class="text-muted small mb-0">No CSV imports yet.</p>
+                    }
+                    else
+                    {
+                        <ul class="activity-list">
+                            @foreach (var batch in data.Imports.Take(3))
+                            {
+                                <li class="activity-item">
+                                    <div>
+                                        <div class="fw-semibold text-break">@batch.FileName</div>
+                                        <div class="activity-meta">@batch.ImportedCount imported · @batch.RejectedCount rejected · @batch.ImportedAt.ToString("d MMM yyyy")</div>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>

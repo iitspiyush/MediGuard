@@ -15,7 +15,7 @@ namespace MediGuard.Web.Infrastructure;
 /// <item>applies migrations when <c>Database:MigrateOnStartup</c> is true (on in Development;
 /// production deployments normally apply them as a release step instead);</item>
 /// <item>creates the roles and, when <c>Seed:AdminEmail</c> and <c>Seed:AdminPassword</c> are set,
-/// the first platform administrator;</item>
+/// the first platform administrator (named by the optional <c>Seed:AdminDisplayName</c>);</item>
 /// <item>when <c>Seed:DemoData</c> is true outside Production, demo organisations, users and an
 /// illustrative catalogue.</item>
 /// </list>
@@ -56,7 +56,7 @@ public static class DatabaseSeeder
         var userManager = provider.GetRequiredService<UserManager<ApplicationUser>>();
         var seed = configuration.GetSection("Seed");
 
-        var admin = await EnsureUserAsync(userManager, logger, seed["AdminEmail"], seed["AdminPassword"], "Platform Administrator", null, Roles.Administrator);
+        var admin = await EnsureAdministratorAsync(userManager, logger, seed);
         if (admin is null && !await userManager.Users.AnyAsync())
             logger.LogWarning("No users exist and Seed:AdminEmail/Seed:AdminPassword are not set, so nobody can sign in.");
 
@@ -89,6 +89,51 @@ public static class DatabaseSeeder
         var options = provider.GetRequiredService<DbContextOptions<MediGuardDbContext>>();
         await ImportIfEmptyAsync(options, new SeedUser(admin.Id, null, Roles.Administrator), "reference-catalogue.csv", logger);
         await ImportIfEmptyAsync(options, new SeedUser(pharmacist!.Id, city.Id, Roles.Pharmacist), "city-hospital-catalogue.csv", logger);
+    }
+
+    /// <summary>
+    /// The platform administrator is identified by <c>Seed:AdminEmail</c>; <c>Seed:AdminDisplayName</c>
+    /// (optional) is the name shown in the interface and is kept in step with configuration.
+    /// Only the first administrator is created this way: if another administrator already exists,
+    /// changing the configured email does not create a second one.
+    /// </summary>
+    private static async Task<ApplicationUser?> EnsureAdministratorAsync(
+        UserManager<ApplicationUser> userManager, ILogger logger, IConfigurationSection seed)
+    {
+        var email = seed["AdminEmail"];
+        if (string.IsNullOrWhiteSpace(email))
+            return null;
+
+        var displayName = string.IsNullOrWhiteSpace(seed["AdminDisplayName"]) ? null : seed["AdminDisplayName"]!.Trim();
+        if (displayName?.Length > ApplicationUser.DisplayNameMaxLength)
+            throw new InvalidOperationException($"Seed:AdminDisplayName must be at most {ApplicationUser.DisplayNameMaxLength} characters.");
+        var admin = await userManager.FindByEmailAsync(email);
+
+        if (admin is null)
+        {
+            var existing = await userManager.GetUsersInRoleAsync(Roles.Administrator);
+            if (existing.Count > 0)
+            {
+                logger.LogWarning(
+                    "Seed:AdminEmail {Email} has no account, but an administrator already exists, so no second administrator was created. " +
+                    "To change the administrator's email, update the existing account instead (see README, 'Administrator account').",
+                    email);
+                return existing[0];
+            }
+
+            return await EnsureUserAsync(userManager, logger, email, seed["AdminPassword"], displayName ?? "Platform Administrator", null, Roles.Administrator);
+        }
+
+        if (displayName is not null && admin.DisplayName != displayName)
+        {
+            admin.DisplayName = displayName;
+            var result = await userManager.UpdateAsync(admin);
+            if (!result.Succeeded)
+                throw new InvalidOperationException($"Could not update the administrator's name: {string.Join("; ", result.Errors.Select(e => e.Description))}");
+            logger.LogInformation("The administrator's display name was updated from Seed:AdminDisplayName.");
+        }
+
+        return admin;
     }
 
     private static async Task<ApplicationUser?> EnsureUserAsync(

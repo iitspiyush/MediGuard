@@ -3,30 +3,61 @@
     ViewData["Title"] = "Audit log";
     var filter = (string?)ViewBag.ActionFilter;
     string Link(int page) => Url.Action("Audit", new { filter, page })!;
+    var suggestions = new[] { "Catalogue.", "Medicine.", "Screening.", "Review.", "Pair.", "User.", "Organisation." };
 }
-<h1 class="h3">Audit log</h1>
-<form method="get" class="row g-2 mb-3">
-    <div class="col-sm-4">
-        <input name="filter" value="@filter" class="form-control" placeholder="Filter by action, e.g. Pair." aria-label="Action filter" />
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Audit log</h1>
+        <p class="page-subtitle">Every change made in MediGuard, who made it and when. Entries cannot be edited or deleted.</p>
     </div>
-    <div class="col-auto"><button class="btn btn-outline-secondary">Filter</button></div>
-</form>
-<div class="table-responsive">
-    <table class="table table-sm">
-        <thead><tr><th>When (UTC)</th><th>User</th><th>Org</th><th>Action</th><th>Record</th><th>Details</th></tr></thead>
-        <tbody>
-        @foreach (var entry in Model.Items)
-        {
-            <tr>
-                <td class="text-nowrap">@entry.OccurredAt.ToString("d MMM yyyy HH:mm:ss")</td>
-                <td>@(entry.UserName ?? "System")</td>
-                <td>@entry.OrganisationId</td>
-                <td><code>@entry.Action</code></td>
-                <td>@entry.EntityType #@entry.EntityId</td>
-                <td class="small">@entry.Details</td>
-            </tr>
-        }
-        </tbody>
-    </table>
 </div>
-<partial name="_Pager" model="(Model.Page, Model.TotalPages, (Func<int, string>)Link)" />
+<div class="card table-card">
+    <div class="table-toolbar">
+        <form method="get" class="search-form" role="search">
+            <div class="input-icon">
+                @Icon.Svg("filter")
+                <input name="filter" value="@filter" class="form-control" placeholder="Filter by action, e.g. Pair." aria-label="Action filter" list="audit-actions" />
+                <datalist id="audit-actions">
+                    @foreach (var suggestion in suggestions) { <option value="@suggestion"></option> }
+                </datalist>
+            </div>
+            <button class="btn btn-outline-secondary">Filter</button>
+        </form>
+        <span class="text-muted small">
+            @Model.TotalCount entr@(Model.TotalCount == 1 ? "y" : "ies")
+            @if (!string.IsNullOrWhiteSpace(filter)) { <span>starting with “@filter” · <a asp-action="Audit">Clear</a></span> }
+        </span>
+    </div>
+    @if (Model.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(new EmptyState("audit", "No entries", string.IsNullOrWhiteSpace(filter) ? "Nothing has been audited yet." : "No audited action starts with this filter."))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead><tr><th>When (UTC)</th><th>User</th><th class="d-none d-lg-table-cell">Org</th><th>Action</th><th class="d-none d-md-table-cell">Record</th><th class="d-none d-xl-table-cell">Details</th></tr></thead>
+                <tbody>
+                @foreach (var entry in Model.Items)
+                {
+                    <tr>
+                        <td class="text-nowrap text-muted">@entry.OccurredAt.ToString("d MMM yyyy HH:mm:ss")</td>
+                        <td>@(entry.UserName ?? "System")</td>
+                        <td class="d-none d-lg-table-cell text-muted">@(entry.OrganisationId?.ToString() ?? "–")</td>
+                        <td><code>@entry.Action</code><span class="cell-sub d-md-none">@entry.EntityType #@entry.EntityId</span></td>
+                        <td class="d-none d-md-table-cell">@entry.EntityType #@entry.EntityId</td>
+                        <td class="small d-none d-xl-table-cell text-muted">@entry.Details</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.TotalPages > 1)
+        {
+            <div class="table-footer">
+                <span>Page @Model.Page of @Model.TotalPages</span>
+                <partial name="_Pager" model="(Model.Page, Model.TotalPages, (Func<int, string>)Link)" />
+            </div>
+        }
+    }
+</div>

@@ -1,6 +1,13 @@
 @{
     ViewData["Title"] = "Access denied";
 }
-<h1 class="h3">Access denied</h1>
-<p>Your role or organisation type does not allow this action.</p>
-<a asp-controller="Home" asp-action="Index">Back to the dashboard</a>
+<div class="status-page">
+    <div class="card">
+        <div class="card-body empty-state">
+            <div class="empty-state-icon">@Icon.Svg("lock")</div>
+            <h1 class="h4">Access denied</h1>
+            <p>Your role or organisation type does not allow this action.</p>
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Back to the dashboard</a>
+        </div>
+    </div>
+</div>

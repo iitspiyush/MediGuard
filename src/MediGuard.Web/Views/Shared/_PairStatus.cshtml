@@ -2,10 +2,10 @@
 @{
     var (css, label) = Model switch
     {
-        PairStatus.Confirmed => ("text-bg-danger", "Confirmed confusable"),
-        PairStatus.Dismissed => ("text-bg-secondary", "Dismissed"),
-        PairStatus.NeedsDiscussion => ("text-bg-warning", "Needs discussion"),
-        _ => ("text-bg-light border", "Pending review")
+        PairStatus.Confirmed => ("status-danger", "Confirmed confusable"),
+        PairStatus.Dismissed => ("status-neutral", "Dismissed"),
+        PairStatus.NeedsDiscussion => ("status-warning", "Needs discussion"),
+        _ => ("status-info", "Pending review")
     };
 }
-<span class="badge @css">@label</span>
+<span class="status @css">@label</span>

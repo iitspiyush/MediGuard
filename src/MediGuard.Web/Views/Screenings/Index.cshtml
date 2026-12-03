@@ -2,36 +2,48 @@
 @{
     ViewData["Title"] = "Brand screening";
 }
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Brand name screenings</h1>
-    <a class="btn btn-primary" asp-action="Create">Screen a new name</a>
-</div>
-@if (Model.Count == 0)
-{
-    <p class="text-muted">Your organisation has not screened any names yet.</p>
-}
-else
-{
-    <div class="table-responsive">
-    <table class="table table-hover">
-        <thead><tr><th>Proposed name</th><th>Screened (UTC)</th><th class="text-end">Compared with</th><th class="text-end">Similar names</th><th class="text-end">Top score</th><th>Status</th></tr></thead>
-        <tbody>
-        @foreach (var screening in Model)
-        {
-            <tr>
-                <td><a asp-action="Details" asp-route-id="@screening.Id">@screening.ProposedName</a></td>
-                <td>@screening.RequestedAt.ToString("d MMM yyyy HH:mm")</td>
-                <td class="text-end">@screening.ComparedCount</td>
-                <td class="text-end">@screening.MatchCount</td>
-                <td class="text-end">@(screening.TopScore?.ToString("0.00") ?? "–")</td>
-                <td>
-                    <partial name="_ScreeningStatus" model="screening.Status" />
-                    @if (screening.ConcernCount > 0) { <span class="badge text-bg-danger">@screening.ConcernCount concern(s)</span> }
-                    @if (screening.PendingCount > 0) { <span class="text-muted small">@screening.PendingCount to assess</span> }
-                </td>
-            </tr>
-        }
-        </tbody>
-    </table>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Brand name screenings</h1>
+        <p class="page-subtitle">Every proposed name your organisation has screened, with the assessment status of its similar names.</p>
     </div>
-}
+    <div class="page-actions">
+        <a class="btn btn-primary" asp-action="Create">@Icon.Svg("scan") Screen a new name</a>
+    </div>
+</div>
+<div class="card table-card">
+    @if (Model.Count == 0)
+    {
+        <partial name="_EmptyState" model="@(new EmptyState("scan", "No screenings yet", "Your organisation has not screened any names yet. Screen a proposed brand name to get an explained similarity report.", "Screen a name", Url.Action("Create")))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Proposed name</th><th class="d-none d-md-table-cell">Screened (UTC)</th><th class="num d-none d-lg-table-cell">Compared with</th><th class="num">Similar names</th><th class="num d-none d-sm-table-cell">Top score</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var screening in Model)
+                {
+                    <tr>
+                        <td>
+                            <a asp-action="Details" asp-route-id="@screening.Id">@screening.ProposedName</a>
+                            <span class="cell-sub d-md-none">@screening.RequestedAt.ToString("d MMM yyyy HH:mm") UTC</span>
+                        </td>
+                        <td class="d-none d-md-table-cell text-muted text-nowrap">@screening.RequestedAt.ToString("d MMM yyyy HH:mm")</td>
+                        <td class="num d-none d-lg-table-cell">@screening.ComparedCount</td>
+                        <td class="num">@screening.MatchCount</td>
+                        <td class="num d-none d-sm-table-cell">@(screening.TopScore?.ToString("0.00") ?? "–")</td>
+                        <td>
+                            <div class="d-flex flex-wrap gap-1 align-items-center">
+                                <partial name="_ScreeningStatus" model="screening.Status" />
+                                @if (screening.ConcernCount > 0) { <span class="status status-danger status-plain">@screening.ConcernCount concern(s)</span> }
+                            </div>
+                            @if (screening.PendingCount > 0) { <span class="cell-sub">@screening.PendingCount to assess</span> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

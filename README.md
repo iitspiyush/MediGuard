@@ -33,6 +33,7 @@ cd src/MediGuard.Web
 dotnet user-secrets set "ConnectionStrings:MediGuard" "Server=localhost,1433;Database=MediGuard;User Id=sa;Password=<your SA password>;TrustServerCertificate=True"
 dotnet user-secrets set "Seed:AdminPassword" "<a password of 10+ characters with upper, lower, digit and symbol>"
 dotnet user-secrets set "Seed:DemoPassword" "<another such password>"
+dotnet user-secrets set "Seed:AdminDisplayName" "<the administrator's full name>"   # optional
 ```
 
 Then run the app:
@@ -101,6 +102,20 @@ For point-in-time recovery, use the FULL recovery model with scheduled log backu
 **Recovering from a failed import or review.**
 - **Imports:** an import is one transaction, so a failure leaves the catalogue unchanged.
 - **Reviews:** a failed review keeps its status and reason, and a new one can be requested straight away.
+
+### Administrator account
+
+The platform administrator is identified by `Seed:AdminEmail`. The optional `Seed:AdminDisplayName` is the name shown in the interface; it is applied on every start, so changing it in configuration renames the account. The interface shows the administrator's name, email and the *Platform Administrator* role, separately from organisation users.
+
+Only the first administrator is created from configuration. If `Seed:AdminEmail` is later changed while an administrator already exists, no second administrator is created; a warning is logged instead. To change the administrator's sign-in email, update the existing account's `Email`, `NormalizedEmail`, `UserName` and `NormalizedUserName` in `AspNetUsers` (normalized values in upper case), then set `Seed:AdminEmail` to the new address.
+
+## User interface
+
+- **Layout:** a sidebar that shows only the sections the signed-in role can open; it becomes a slide-out menu below 992 px. A top bar shows the user's organisation, a light/dark theme switch and an account menu with name, email, role and organisation.
+- **Dashboards:** separate for administrators, brand screeners, pharmacists and reviewers. Every figure comes from the same services as the rest of the application.
+- **Themes:** light is the default. The choice is saved in the browser (`localStorage`, key `mediguard-theme`) and applied by `wwwroot/js/theme-init.js` in `<head>` before the page is drawn, so the wrong theme never flashes. Colours are CSS variables in `wwwroot/css/site.css` mapped onto Bootstrap 5.3's own variables, so every Bootstrap component follows the theme.
+- **No inline script:** behaviour is in `wwwroot/js/site.js` and driven by data attributes, so the Content Security Policy can keep `script-src 'self'`. This covers the theme switch, password reveal, confirmation dialogs (`data-confirm`), button loading states (`data-loading-text`) and printing. Every page still works without JavaScript.
+- **Icons:** inline SVG from `Infrastructure/Icon.cs`, with no icon font or external request.
 
 ## Roles and data isolation
 

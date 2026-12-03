@@ -1,13 +1,21 @@
 @model int
 @{
-    var (title, text) = Model switch
+    var (title, text, icon) = Model switch
     {
-        404 => ("Not found", "The page or record does not exist, or it belongs to another organisation."),
-        403 => ("Access denied", "Your role does not allow this action."),
-        _ => ($"Error {Model}", "The request could not be completed.")
+        404 => ("Not found", "The page or record does not exist, or it belongs to another organisation.", "search"),
+        403 => ("Access denied", "Your role does not allow this action.", "lock"),
+        429 => ("Too many attempts", "Too many requests were made in a short time. Wait a minute and try again.", "clock"),
+        _ => ($"Error {Model}", "The request could not be completed.", "alert")
     };
     ViewData["Title"] = title;
 }
-<h1 class="h3">@title</h1>
-<p>@text</p>
-<a asp-controller="Home" asp-action="Index">Back to the dashboard</a>
+<div class="status-page">
+    <div class="card">
+        <div class="card-body empty-state">
+            <div class="empty-state-icon">@Icon.Svg(icon)</div>
+            <h1 class="h4">@title</h1>
+            <p>@text</p>
+            <a class="btn btn-primary" asp-controller="Home" asp-action="Index">Back to the dashboard</a>
+        </div>
+    </div>
+</div>

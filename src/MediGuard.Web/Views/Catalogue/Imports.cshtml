@@ -1,24 +1,40 @@
 @model IReadOnlyList<ImportSummary>
 @{
     ViewData["Title"] = "Import history";
+    var isAdministrator = User.IsInRole(Roles.Administrator);
 }
-<h1 class="h3">Import history</h1>
-<table class="table">
-    <thead><tr><th>Imported (UTC)</th><th>File</th><th>Source</th><th class="text-end">Imported</th><th class="text-end">Rejected</th></tr></thead>
-    <tbody>
-    @foreach (var batch in Model)
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Import history</h1>
+        <p class="page-subtitle">CSV files imported into @(isAdministrator ? "the reference catalogue" : "your catalogue"), most recent first.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" asp-action="Import">@Icon.Svg("upload") Import CSV</a>
+    </div>
+</div>
+<div class="card table-card">
+    @if (Model.Count == 0)
     {
-        <tr>
-            <td>@batch.ImportedAt.ToString("d MMM yyyy HH:mm")</td>
-            <td>@batch.FileName</td>
-            <td>@batch.SourceName</td>
-            <td class="text-end">@batch.ImportedCount</td>
-            <td class="text-end">@batch.RejectedCount</td>
-        </tr>
+        <partial name="_EmptyState" model="@(new EmptyState("archive", "No imports yet", "Imported files will be listed here with how many rows were added and rejected.", "Import CSV", Url.Action("Import")))" />
     }
-    </tbody>
-</table>
-@if (Model.Count == 0)
-{
-    <p class="text-muted">No imports yet.</p>
-}
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr><th>Imported (UTC)</th><th>File</th><th class="d-none d-md-table-cell">Source</th><th class="num">Imported</th><th class="num">Rejected</th></tr></thead>
+                <tbody>
+                @foreach (var batch in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@batch.ImportedAt.ToString("d MMM yyyy HH:mm")</td>
+                        <td class="text-break">@batch.FileName<span class="cell-sub d-md-none">@batch.SourceName</span></td>
+                        <td class="d-none d-md-table-cell text-muted">@batch.SourceName</td>
+                        <td class="num">@batch.ImportedCount</td>
+                        <td class="num">@if (batch.RejectedCount > 0) { <span class="status status-warning status-plain">@batch.RejectedCount</span> } else { <span>0</span> }</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

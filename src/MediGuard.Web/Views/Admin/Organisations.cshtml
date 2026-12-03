@@ -3,36 +3,73 @@
     ViewData["Title"] = "Organisations";
     var form = (OrganisationFormModel)ViewBag.Form;
 }
-<h1 class="h3">Organisations</h1>
-<div class="row g-4">
-    <div class="col-lg-7">
-        <table class="table">
-            <thead><tr><th>Name</th><th>Type</th><th>Created (UTC)</th></tr></thead>
-            <tbody>
-            @foreach (var organisation in Model)
-            {
-                <tr><td>@organisation.Name</td><td>@organisation.Type</td><td>@organisation.CreatedAt.ToString("d MMM yyyy")</td></tr>
-            }
-            </tbody>
-        </table>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Organisations</h1>
+        <p class="page-subtitle">Pharmaceutical companies screen proposed brand names; hospitals review their own catalogues. Each organisation's data is visible only to its own members.</p>
     </div>
-    <div class="col-lg-5">
-        <form method="post" asp-action="CreateOrganisation" class="card card-body">
-            <h2 class="h6">Add an organisation</h2>
-            <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
-            <div class="mb-3">
-                <label for="Name" class="form-label">Name</label>
-                <input id="Name" name="Name" value="@form.Name" class="form-control" required maxlength="@Organisation.NameMaxLength" />
+</div>
+<div class="row g-4">
+    <div class="col-lg-7 col-xl-8">
+        <div class="card table-card">
+            @if (Model.Count == 0)
+            {
+                <partial name="_EmptyState" model="@(new EmptyState("building", "No organisations yet", "Add the first hospital or pharmaceutical company with the form."))" />
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead><tr><th>Name</th><th>Type</th><th class="d-none d-sm-table-cell">Created (UTC)</th></tr></thead>
+                        <tbody>
+                        @foreach (var organisation in Model)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@organisation.Name</td>
+                                <td>
+                                    @if (organisation.Type == OrganisationType.Hospital)
+                                    {
+                                        <span class="status status-plain status-primary">Hospital</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="status status-plain status-info">Pharmaceutical company</span>
+                                    }
+                                </td>
+                                <td class="d-none d-sm-table-cell text-muted">@organisation.CreatedAt.ToString("d MMM yyyy")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-5 col-xl-4">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="card-title mb-3">Add an organisation</h2>
+                <form method="post" asp-action="CreateOrganisation">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+                    <div class="mb-3">
+                        <label for="Name" class="form-label">Name</label>
+                        <input id="Name" name="Name" value="@form.Name" class="form-control" required maxlength="@Organisation.NameMaxLength" />
+                    </div>
+                    <div class="mb-4">
+                        <label for="Type" class="form-label">Type</label>
+                        <select id="Type" name="Type" class="form-select" required>
+                            <option value="">Choose…</option>
+                            <option value="@OrganisationType.PharmaceuticalCompany" selected="@(form.Type == OrganisationType.PharmaceuticalCompany)">Pharmaceutical company</option>
+                            <option value="@OrganisationType.Hospital" selected="@(form.Type == OrganisationType.Hospital)">Hospital</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100" data-loading-text="Adding…">
+                        <span class="spinner-border spinner-border-sm btn-spinner" aria-hidden="true"></span>
+                        <span class="btn-icon">@Icon.Svg("plus")</span>
+                        <span class="btn-label">Add organisation</span>
+                    </button>
+                </form>
             </div>
-            <div class="mb-3">
-                <label for="Type" class="form-label">Type</label>
-                <select id="Type" name="Type" class="form-select" required>
-                    <option value="">Choose…</option>
-                    <option value="@OrganisationType.PharmaceuticalCompany" selected="@(form.Type == OrganisationType.PharmaceuticalCompany)">Pharmaceutical company</option>
-                    <option value="@OrganisationType.Hospital" selected="@(form.Type == OrganisationType.Hospital)">Hospital</option>
-                </select>
-            </div>
-            <button type="submit" class="btn btn-primary">Add organisation</button>
-        </form>
+        </div>
     </div>
 </div>

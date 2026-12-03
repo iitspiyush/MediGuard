@@ -12,14 +12,15 @@
         ("Ingredient overlap", Model.IngredientOverlap, "Share of active ingredients in common (context, not part of the score).")
     };
 }
+<div class="table-responsive">
 <table class="table table-sm mb-0">
     <tbody>
     @foreach (var row in rows)
     {
         <tr>
             <th scope="row" class="fw-normal">@row.Label</th>
-            <td class="text-end" style="width: 4rem">@(row.Value?.ToString("0.00") ?? "n/a")</td>
-            <td style="width: 30%">
+            <td class="num" style="width: 4rem">@(row.Value?.ToString("0.00") ?? "n/a")</td>
+            <td style="width: 25%">
                 @if (row.Value is double value)
                 {
                     <div class="progress signal-bar" role="progressbar" aria-label="@row.Label" aria-valuenow="@Bar(value)" aria-valuemin="0" aria-valuemax="100">
@@ -27,8 +28,9 @@
                     </div>
                 }
             </td>
-            <td class="text-muted small">@row.Help</td>
+            <td class="text-muted small d-none d-md-table-cell">@row.Help</td>
         </tr>
     }
     </tbody>
 </table>
+</div>

@@ -12,55 +12,90 @@
     };
     string Link(int page) => Url.Action("Details", new { id = summary.Id, status = Model.StatusFilter, page })!;
 }
-<h1 class="h3">Review requested @summary.RequestedAt.ToString("d MMM yyyy HH:mm") UTC <partial name="_ReviewRunStatus" model="summary.Status" /></h1>
+<nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Dashboard</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Catalogue reviews</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@summary.RequestedAt.ToString("d MMM yyyy HH:mm")</li>
+    </ol>
+</nav>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Review requested @summary.RequestedAt.ToString("d MMM yyyy HH:mm") UTC <partial name="_ReviewRunStatus" model="summary.Status" /></h1>
+        <div class="meta-row mt-2">
+            <span>@Icon.Svg("user") Requested by @Model.Review.RequestedBy</span>
+            @if (summary.CompletedAt is { } completedAt && summary.Status == ReviewRunStatus.Completed)
+            {
+                <span>@Icon.Svg("check-circle") Completed @completedAt.ToString("d MMM yyyy HH:mm") UTC</span>
+                <span>@Icon.Svg("filter") Threshold @summary.MinimumScore.ToString("0.00")</span>
+            }
+        </div>
+    </div>
+</div>
 @switch (summary.Status)
 {
     case ReviewRunStatus.Queued:
     case ReviewRunStatus.Running:
-        <p class="text-muted">Requested by @Model.Review.RequestedBy. The catalogue is being analysed; this page refreshes automatically.</p>
+        <div class="card">
+            <div class="card-body progress-panel">
+                <span class="spinner-border text-primary" aria-hidden="true"></span>
+                <div>
+                    <h2 class="card-title">@(summary.Status == ReviewRunStatus.Queued ? "Waiting to start" : "Analysing the catalogue")</h2>
+                    <p class="text-muted mb-0">The catalogue is being analysed; this page refreshes automatically.</p>
+                </div>
+            </div>
+        </div>
         return;
     case ReviewRunStatus.Failed:
-        <p class="text-muted">Requested by @Model.Review.RequestedBy.</p>
-        <div class="alert alert-danger">@summary.FailureReason</div>
+        <div class="alert alert-danger">@Icon.Svg("alert-circle")<div>@summary.FailureReason</div></div>
         return;
 }
-<p class="text-muted">
-    Requested by @Model.Review.RequestedBy · completed @summary.CompletedAt?.ToString("d MMM yyyy HH:mm") UTC ·
-    @summary.MedicineCount medicines · @summary.PairCount pairs flagged at threshold @summary.MinimumScore.ToString("0.00") ·
-    @summary.PendingCount pending
-</p>
 
-<ul class="nav nav-pills mb-3">
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><partial name="_StatCard" model="@(new StatCard("Medicines analysed", summary.MedicineCount, "Active catalogue entries", "pill"))" /></div>
+    <div class="col-6 col-lg-3"><partial name="_StatCard" model="@(new StatCard("Pairs flagged", summary.PairCount, $"Score of at least {summary.MinimumScore:0.00}", "pairs", "tone-lavender"))" /></div>
+    <div class="col-6 col-lg-3"><partial name="_StatCard" model="@(new StatCard("Pending", summary.PendingCount, "Waiting for a decision", "clock", "tone-amber", Url.Action("Details", new { id = summary.Id, status = PairStatus.Pending })))" /></div>
+    <div class="col-6 col-lg-3"><partial name="_StatCard" model="@(new StatCard("Confirmed", summary.ConfirmedCount, "Confirmed confusable", "alert", "tone-coral", Url.Action("Details", new { id = summary.Id, status = PairStatus.Confirmed })))" /></div>
+</div>
+<ul class="segmented" aria-label="Filter pairs by status">
     @foreach (var filter in filters)
     {
-        <li class="nav-item">
-            <a class="nav-link @(Model.StatusFilter == filter.Status ? "active" : "")" asp-route-id="@summary.Id" asp-route-status="@filter.Status">@filter.Label</a>
-        </li>
+        <li><a class="@(Model.StatusFilter == filter.Status ? "active" : "")" aria-current="@(Model.StatusFilter == filter.Status ? "page" : null)" asp-route-id="@summary.Id" asp-route-status="@filter.Status">@filter.Label</a></li>
     }
 </ul>
 
-@if (Model.Review.Pairs.TotalCount == 0)
-{
-    <p class="text-muted">No pairs to show.</p>
-}
-else
-{
-    <div class="table-responsive">
-    <table class="table table-hover">
-        <thead><tr><th>Pair</th><th>Basis</th><th class="text-end">Score</th><th>Status</th><th></th></tr></thead>
-        <tbody>
-        @foreach (var pair in Model.Review.Pairs.Items)
+<div class="card table-card">
+    @if (Model.Review.Pairs.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model="@(Model.StatusFilter is null
+            ? new EmptyState("check-circle", "No pairs flagged", "No two medicines in the catalogue reached the review threshold.")
+            : new EmptyState("filter", "No pairs to show", "No pairs have this status. Choose another filter to see the rest."))" />
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead><tr><th>Pair</th><th class="d-none d-md-table-cell">Basis</th><th class="num">Score</th><th>Status</th><th><span class="visually-hidden">Action</span></th></tr></thead>
+                <tbody>
+                @foreach (var pair in Model.Review.Pairs.Items)
+                {
+                    <tr>
+                        <td><strong>@pair.FirstBrandName</strong> / <strong>@pair.SecondBrandName</strong></td>
+                        <td class="d-none d-md-table-cell"><div class="d-flex flex-wrap gap-1"><partial name="_Basis" model="(pair.LooksAlike, pair.SoundsAlike)" /></div></td>
+                        <td class="num">@pair.Score.ToString("0.00")</td>
+                        <td><partial name="_PairStatus" model="pair.Status" /></td>
+                        <td class="text-end"><a class="btn btn-sm btn-outline-primary" asp-action="Pair" asp-route-id="@pair.Id">Review</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.Review.Pairs.TotalPages > 1)
         {
-            <tr>
-                <td><strong>@pair.FirstBrandName</strong> / <strong>@pair.SecondBrandName</strong></td>
-                <td><partial name="_Basis" model="(pair.LooksAlike, pair.SoundsAlike)" /></td>
-                <td class="text-end">@pair.Score.ToString("0.00")</td>
-                <td><partial name="_PairStatus" model="pair.Status" /></td>
-                <td class="text-end"><a asp-action="Pair" asp-route-id="@pair.Id">Review</a></td>
-            </tr>
+            <div class="table-footer">
+                <span>Showing @((Model.Review.Pairs.Page - 1) * Model.Review.Pairs.PageSize + 1)–@Math.Min(Model.Review.Pairs.Page * Model.Review.Pairs.PageSize, Model.Review.Pairs.TotalCount) of @Model.Review.Pairs.TotalCount pairs</span>
+                <partial name="_Pager" model="(Model.Review.Pairs.Page, Model.Review.Pairs.TotalPages, (Func<int, string>)Link)" />
+            </div>
         }
-        </tbody>
-    </table>
-    </div>
-    <partial name="_Pager" model="(Model.Review.Pairs.Page, Model.Review.Pairs.TotalPages, (Func<int, string>)Link)" />
-}
+    }
+</div>

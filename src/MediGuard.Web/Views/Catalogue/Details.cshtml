@@ -2,46 +2,93 @@
 @{
     var medicine = Model.Medicine;
     ViewData["Title"] = medicine.BrandName;
+    var scope = medicine.IsReference ? CatalogueScope.Reference : CatalogueScope.Organisation;
+    var catalogueName = medicine.IsReference ? "Reference catalogue" : "Our catalogue";
+    var withdrawn = medicine.WithdrawnAt is not null;
 }
-<div class="d-flex justify-content-between align-items-start">
-    <div>
-        <h1 class="h3">@medicine.BrandName @if (medicine.WithdrawnAt is not null) { <span class="badge text-bg-secondary align-middle">Withdrawn</span> }</h1>
-        <p class="text-muted">@(medicine.IsReference ? "Reference catalogue" : "Organisation catalogue")</p>
+<nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Dashboard</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-scope="@scope">@catalogueName</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@medicine.BrandName</li>
+    </ol>
+</nav>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">
+            @medicine.BrandName
+            @if (withdrawn) { <span class="status status-neutral align-middle fs-6">Withdrawn</span> }
+        </h1>
+        <p class="page-subtitle">@(medicine.IsReference ? "Reference catalogue" : "Organisation catalogue")</p>
     </div>
     @if (Model.CanEdit)
     {
-        <form method="post" asp-action="@(medicine.WithdrawnAt is null ? "Withdraw" : "Restore")" asp-route-id="@medicine.Id">
-            <button type="submit" class="btn btn-outline-secondary">@(medicine.WithdrawnAt is null ? "Withdraw from catalogue" : "Restore to catalogue")</button>
-        </form>
+        <div class="page-actions">
+            @if (withdrawn)
+            {
+                <form method="post" asp-action="Restore" asp-route-id="@medicine.Id"
+                      data-confirm="@medicine.BrandName will be included in new screenings and catalogue reviews again."
+                      data-confirm-title="Restore to catalogue" data-confirm-button="Restore">
+                    <button type="submit" class="btn btn-outline-primary">@Icon.Svg("refresh") Restore to catalogue</button>
+                </form>
+            }
+            else
+            {
+                <form method="post" asp-action="Withdraw" asp-route-id="@medicine.Id"
+                      data-confirm="@medicine.BrandName will be left out of new screenings and catalogue reviews. Earlier results that mention it are kept, and you can restore it later."
+                      data-confirm-title="Withdraw from catalogue" data-confirm-button="Withdraw" data-confirm-danger>
+                    <button type="submit" class="btn btn-outline-danger">@Icon.Svg("archive") Withdraw from catalogue</button>
+                </form>
+            }
+        </div>
     }
 </div>
+
 @if (medicine.WithdrawnAt is { } withdrawnAt)
 {
-    <p class="alert alert-secondary">Withdrawn on @withdrawnAt.ToString("d MMM yyyy HH:mm") UTC. It is kept because earlier screenings and reviews refer to it, but new ones ignore it.</p>
+    <div class="alert alert-secondary">
+        @Icon.Svg("info")
+        <div>Withdrawn on @withdrawnAt.ToString("d MMM yyyy HH:mm") UTC. It is kept because earlier screenings and reviews refer to it, but new ones ignore it.</div>
+    </div>
 }
 
-<dl class="row">
-    <dt class="col-sm-3">Dosage form</dt><dd class="col-sm-9">@(medicine.DosageForm ?? "Not recorded")</dd>
-    <dt class="col-sm-3">Manufacturer</dt><dd class="col-sm-9">@(medicine.Manufacturer ?? "Not recorded")</dd>
-    <dt class="col-sm-3">Active ingredients</dt>
-    <dd class="col-sm-9">
-        <ul class="list-unstyled mb-0">
-            @foreach (var line in medicine.Ingredients)
-            {
-                <li>@line.Name @line.Strength</li>
-            }
-        </ul>
-    </dd>
-    <dt class="col-sm-3">Source</dt>
-    <dd class="col-sm-9">
-        @if (medicine.Provenance is { } source)
-        {
-            <span>Imported from <strong>@source.FileName</strong> (@source.SourceName) on @source.ImportedAt.ToString("d MMM yyyy HH:mm") UTC</span>
-        }
-        else
-        {
-            <span>Entered manually on @medicine.CreatedAt.ToString("d MMM yyyy HH:mm") UTC</span>
-        }
-    </dd>
-</dl>
-<a asp-action="Index" asp-route-scope="@(medicine.IsReference ? CatalogueScope.Reference : CatalogueScope.Organisation)">Back to catalogue</a>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="card-title mb-3">Product details</h2>
+                <dl class="detail-list">
+                    <dt>Dosage form</dt><dd>@(medicine.DosageForm ?? "Not recorded")</dd>
+                    <dt>Manufacturer</dt><dd>@(medicine.Manufacturer ?? "Not recorded")</dd>
+                    <dt>Active ingredients</dt>
+                    <dd>
+                        <ul class="list-unstyled mb-0">
+                            @foreach (var line in medicine.Ingredients)
+                            {
+                                <li>@line.Name <span class="text-muted">@line.Strength</span></li>
+                            }
+                        </ul>
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="card-title mb-3">Source</h2>
+                @if (medicine.Provenance is { } source)
+                {
+                    <p class="mb-1">Imported from <strong class="text-break">@source.FileName</strong></p>
+                    <p class="text-muted small mb-0">@source.SourceName · @source.ImportedAt.ToString("d MMM yyyy HH:mm") UTC</p>
+                }
+                else
+                {
+                    <p class="mb-1">Entered manually</p>
+                    <p class="text-muted small mb-0">@medicine.CreatedAt.ToString("d MMM yyyy HH:mm") UTC</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<a class="back-link mt-4" asp-action="Index" asp-route-scope="@scope">@Icon.Svg("arrow-left") Back to catalogue</a>

@@ -2,114 +2,175 @@
 @{
     var report = Model.Report;
     ViewData["Title"] = $"Screening: {report.ProposedName}";
+    var assessed = report.Matches.Count(m => m.Assessment != MatchAssessment.Pending);
+    var options = new (MatchAssessment Value, string Title, string Help)[]
+    {
+        (MatchAssessment.Concern, "Concern", "The proposed name could be confused with this one"),
+        (MatchAssessment.NeedsDiscussion, "Needs discussion", "Keep the screening open to discuss it"),
+        (MatchAssessment.NotAConcern, "Not a concern", "A reason is required")
+    };
 }
-<div class="d-flex justify-content-between align-items-start">
-    <div>
-        <h1 class="h3">Similarity report: @report.ProposedName <partial name="_ScreeningStatus" model="report.Status" /></h1>
-        <p class="text-muted mb-1">
-            Screened by @report.RequestedBy on @report.RequestedAt.ToString("d MMM yyyy HH:mm") UTC ·
-            compared with @report.ComparedCount reference medicines at cut-off @report.MinimumScore.ToString("0.00") · normalised as <code>@report.NormalizedName</code>
-        </p>
-        <p class="text-muted small">
-            Ingredients: @(report.Ingredients.Count > 0 ? string.Join(", ", report.Ingredients) : "not given") ·
-            Dosage form: @(report.DosageForm ?? "not given") · Strength: @(report.Strength ?? "not given")
-        </p>
-        @if (report.Notes is not null)
-        {
-            <p class="small">Notes: @report.Notes</p>
-        }
+<nav aria-label="Breadcrumb" class="no-print">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Dashboard</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Screenings</a></li>
+        <li class="breadcrumb-item active" aria-current="page">@report.ProposedName</li>
+    </ol>
+</nav>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Similarity report: @report.ProposedName <partial name="_ScreeningStatus" model="report.Status" /></h1>
+        <div class="meta-row mt-2">
+            <span>@Icon.Svg("user") @report.RequestedBy</span>
+            <span>@Icon.Svg("clock") @report.RequestedAt.ToString("d MMM yyyy HH:mm") UTC</span>
+            <span>@Icon.Svg("book") Compared with @report.ComparedCount reference medicines</span>
+            <span>@Icon.Svg("filter") Cut-off @report.MinimumScore.ToString("0.00")</span>
+        </div>
     </div>
-    <button type="button" class="btn btn-outline-secondary no-print" data-print>Print</button>
+    <div class="page-actions no-print">
+        <button type="button" class="btn btn-outline-secondary" data-print>@Icon.Svg("printer") Print</button>
+        <a class="btn btn-primary" asp-action="Create">@Icon.Svg("scan") Screen another name</a>
+    </div>
 </div>
 
-@if (report.Status == ScreeningStatus.AwaitingReview)
-{
-    <p class="no-print">Assess each listed name below. The screening is reviewed once every match has an assessment; matches marked "needs discussion" keep it open.</p>
-}
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="card-title mb-3">Proposed product</h2>
+                <dl class="detail-list">
+                    <dt>Normalised as</dt><dd><code>@report.NormalizedName</code></dd>
+                    <dt>Ingredients</dt><dd>@(report.Ingredients.Count > 0 ? string.Join(", ", report.Ingredients) : "Not given")</dd>
+                    <dt>Dosage form</dt><dd>@(report.DosageForm ?? "Not given")</dd>
+                    <dt>Strength</dt><dd>@(report.Strength ?? "Not given")</dd>
+                    @if (report.Notes is not null)
+                    {
+                        <dt>Notes</dt><dd>@report.Notes</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="card-title mb-3">Assessment progress</h2>
+                @if (report.Matches.Count == 0)
+                {
+                    <p class="text-muted small mb-0">No similar names to assess.</p>
+                }
+                else
+                {
+                    <div class="d-flex justify-content-between small mb-1"><span>@assessed of @report.Matches.Count assessed</span><span>@((assessed * 100 / report.Matches.Count))%</span></div>
+                    <div class="progress mb-3" role="progressbar" aria-label="Assessment progress" aria-valuenow="@assessed" aria-valuemin="0" aria-valuemax="@report.Matches.Count">
+                        <div class="progress-bar" style="width: @(assessed * 100 / report.Matches.Count)%"></div>
+                    </div>
+                    @if (report.Status == ScreeningStatus.AwaitingReview)
+                    {
+                        <p class="small text-muted mb-0 no-print">Assess each listed name below. The screening is reviewed once every match has an assessment; matches marked "needs discussion" keep it open.</p>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
 
 <div class="alert alert-secondary small">
-    This report lists existing names whose spelling or sound resembles the proposed name. Scores are technical
-    comparison signals for ranking, not probabilities of medication error, and the report is not a regulatory or
-    clinical decision.
+    @Icon.Svg("info")
+    <div>
+        This report lists existing names whose spelling or sound resembles the proposed name. Scores are technical
+        comparison signals for ranking, not probabilities of medication error, and the report is not a regulatory or
+        clinical decision.
+    </div>
 </div>
 
 @if (report.Matches.Count == 0)
 {
-    <p>No reference medicine reached the screening threshold.</p>
+    <div class="card">
+        <partial name="_EmptyState" model="@(new EmptyState("check-circle", "No similar names found", "No reference medicine reached the screening threshold."))" />
+    </div>
 }
 
 @foreach (var match in report.Matches)
 {
     var form = match.Id == Model.FailedMatchId ? Model.FailedForm! : new ScreeningDecisionFormModel { Version = match.Version };
-    <div class="card mb-3" id="match-@match.Id">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span>
-                <strong>#@match.Rank</strong>
-                <a asp-controller="Catalogue" asp-action="Details" asp-route-id="@match.MedicineId">@match.BrandName</a>
-                <span class="text-muted small">@match.DosageForm · @match.Composition</span>
-            </span>
-            <span>
+    <div class="card match-card mb-4" id="match-@match.Id">
+        <div class="card-header">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+                <span class="rank-chip" aria-label="Rank @match.Rank">#@match.Rank</span>
+                <div class="min-w-0">
+                    <a class="fw-semibold fs-6" asp-controller="Catalogue" asp-action="Details" asp-route-id="@match.MedicineId">@match.BrandName</a>
+                    <div class="text-muted small">@match.DosageForm@(match.DosageForm is null ? "" : " · ")@match.Composition</div>
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-1 align-items-center">
                 <partial name="_MatchAssessment" model="match.Assessment" />
                 <partial name="_Basis" model="(match.Signals.LooksAlike, match.Signals.SoundsAlike)" />
-                <span class="badge text-bg-dark">Score @match.Signals.Score.ToString("0.00")</span>
-            </span>
+                <span class="score-chip"><small>Score</small> @match.Signals.Score.ToString("0.00")</span>
+            </div>
         </div>
         <div class="card-body">
-            <h2 class="h6">Why it was listed</h2>
-            <ul class="reason-list">
-                @foreach (var reason in match.Reasons)
-                {
-                    <li>@reason</li>
-                }
-            </ul>
-            <details>
-                <summary class="small">Comparison signals</summary>
-                <partial name="_Signals" model="match.Signals" />
-            </details>
-
-            <div class="row g-3 mt-1">
-                <div class="col-lg-7 no-print">
-                    <form method="post" asp-action="Decide" asp-route-id="@match.Id" class="border rounded p-2">
-                        <input type="hidden" name="screeningId" value="@report.Id" />
-                        <input type="hidden" name="Version" value="@form.Version" />
-                        @if (match.Id == Model.FailedMatchId && Model.Error is not null)
+            <div class="row g-4">
+                <div class="col-lg-7">
+                    <h2 class="h6">Why it was listed</h2>
+                    <ul class="reason-list">
+                        @foreach (var reason in match.Reasons)
                         {
-                            <div class="text-danger small mb-2">@Model.Error</div>
+                            <li>@reason</li>
                         }
-                        <fieldset class="mb-2">
-                            <legend class="form-label fs-6 mb-1">Assessment</legend>
-                            @foreach (var (value, label) in new[] {
-                                (MatchAssessment.Concern, "Concern: the proposed name could be confused with this one"),
-                                (MatchAssessment.NeedsDiscussion, "Needs discussion"),
-                                (MatchAssessment.NotAConcern, "Not a concern (reason required)") })
-                            {
-                                <div class="form-check">
-                                    <input class="form-check-input" type="radio" name="Outcome" value="@value" id="outcome-@match.Id-@value" checked="@(form.Outcome == value)" />
-                                    <label class="form-check-label" for="outcome-@match.Id-@value">@label</label>
-                                </div>
-                            }
-                        </fieldset>
-                        <label class="form-label small mb-1" for="comment-@match.Id">Comment</label>
-                        <textarea class="form-control mb-2" rows="2" name="Comment" id="comment-@match.Id" maxlength="@ScreeningDecision.CommentMaxLength">@form.Comment</textarea>
-                        <button type="submit" class="btn btn-sm btn-primary">Save assessment</button>
-                    </form>
-                </div>
-                <div class="col-lg-5">
-                    <h3 class="h6">Assessment history</h3>
+                    </ul>
+                    <details class="signals">
+                        <summary>Comparison signals</summary>
+                        <partial name="_Signals" model="match.Signals" />
+                    </details>
+
+                    <h3 class="h6 mt-4">Assessment history</h3>
                     @if (match.Decisions.Count == 0)
                     {
                         <p class="text-muted small mb-0">Not assessed yet.</p>
                     }
-                    <ul class="list-unstyled small mb-0">
-                        @foreach (var decision in match.Decisions)
+                    else
+                    {
+                        <ul class="timeline small">
+                            @foreach (var decision in match.Decisions)
+                            {
+                                <li>
+                                    <partial name="_MatchAssessment" model="decision.Outcome" />
+                                    <div class="timeline-meta mt-1">@decision.DecidedBy · @decision.DecidedAt.ToString("d MMM yyyy HH:mm") UTC</div>
+                                    @if (decision.Comment is not null) { <div class="mt-1">@decision.Comment</div> }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+                <div class="col-lg-5 no-print">
+                    <form method="post" asp-action="Decide" asp-route-id="@match.Id" class="surface-muted p-3">
+                        <input type="hidden" name="screeningId" value="@report.Id" />
+                        <input type="hidden" name="Version" value="@form.Version" />
+                        <h3 class="h6">Record your assessment</h3>
+                        @if (match.Id == Model.FailedMatchId && Model.Error is not null)
                         {
-                            <li class="mb-1">
-                                <partial name="_MatchAssessment" model="decision.Outcome" />
-                                <span class="text-muted">@decision.DecidedBy · @decision.DecidedAt.ToString("d MMM yyyy HH:mm") UTC</span>
-                                @if (decision.Comment is not null) { <div>@decision.Comment</div> }
-                            </li>
+                            <div class="alert alert-danger py-2 small" role="alert" data-scroll-into-view>@Icon.Svg("alert-circle")<div>@Model.Error</div></div>
                         }
-                    </ul>
+                        <fieldset class="mb-3">
+                            <legend class="visually-hidden">Assessment</legend>
+                            <div class="choice-list">
+                                @foreach (var option in options)
+                                {
+                                    <label class="choice" for="outcome-@match.Id-@option.Value">
+                                        <input class="form-check-input" type="radio" name="Outcome" value="@option.Value" id="outcome-@match.Id-@option.Value" checked="@(form.Outcome == option.Value)" required />
+                                        <span><span class="choice-title">@option.Title</span><span class="choice-help">@option.Help</span></span>
+                                    </label>
+                                }
+                            </div>
+                        </fieldset>
+                        <label class="form-label" for="comment-@match.Id">Comment</label>
+                        <textarea class="form-control mb-3" rows="2" name="Comment" id="comment-@match.Id" maxlength="@ScreeningDecision.CommentMaxLength" placeholder="Why you reached this assessment">@form.Comment</textarea>
+                        <button type="submit" class="btn btn-primary w-100" data-loading-text="Saving…">
+                            <span class="spinner-border spinner-border-sm btn-spinner" aria-hidden="true"></span>
+                            <span class="btn-label">Save assessment</span>
+                        </button>
+                    </form>
                 </div>
             </div>
         </div>

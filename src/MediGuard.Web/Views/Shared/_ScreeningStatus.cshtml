@@ -2,10 +2,10 @@
 @{
     var (css, label) = Model switch
     {
-        ScreeningStatus.AwaitingReview => ("text-bg-light border", "Awaiting review"),
-        ScreeningStatus.NeedsDiscussion => ("text-bg-warning", "Needs discussion"),
-        ScreeningStatus.Reviewed => ("text-bg-success", "Reviewed"),
-        _ => ("text-bg-secondary", "No similar names")
+        ScreeningStatus.AwaitingReview => ("status-info", "Awaiting review"),
+        ScreeningStatus.NeedsDiscussion => ("status-warning", "Needs discussion"),
+        ScreeningStatus.Reviewed => ("status-success", "Reviewed"),
+        _ => ("status-neutral", "No similar names")
     };
 }
-<span class="badge @css">@label</span>
+<span class="status @css">@label</span>

@@ -2,34 +2,80 @@
 @{
     ViewData["Title"] = "Screen a name";
 }
-<h1 class="h3">Screen a proposed brand name</h1>
-<p class="text-muted">The name is compared with every medicine in the reference catalogue. Ingredients, dosage form and strength are optional but make the report more informative.</p>
-<form method="post" asp-action="Create" class="col-lg-7">
-    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-    <div class="mb-3">
-        <label asp-for="ProposedName" class="form-label"></label>
-        <input asp-for="ProposedName" class="form-control" placeholder="e.g. Losarin 50" autofocus />
-        <span asp-validation-for="ProposedName" class="text-danger small"></span>
+<nav aria-label="Breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Dashboard</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index">Screenings</a></li>
+        <li class="breadcrumb-item active" aria-current="page">New screening</li>
+    </ol>
+</nav>
+<div class="page-header">
+    <div class="page-header-text">
+        <h1 class="page-title">Screen a proposed brand name</h1>
+        <p class="page-subtitle">The name is compared with every medicine in the reference catalogue. Ingredients, dosage form and strength are optional but make the report more informative.</p>
     </div>
-    <div class="mb-3">
-        <label asp-for="Ingredients" class="form-label"></label>
-        <input asp-for="Ingredients" class="form-control" placeholder="e.g. Valsartan" />
-        <div class="form-text">Separate several ingredients with commas.</div>
-    </div>
-    <div class="row">
-        <div class="col-md-6 mb-3">
-            <label asp-for="DosageForm" class="form-label"></label>
-            <input asp-for="DosageForm" class="form-control" placeholder="e.g. Tablet" />
+</div>
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="post" asp-action="Create">
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+                    <div class="mb-3">
+                        <label asp-for="ProposedName" class="form-label"></label>
+                        <input asp-for="ProposedName" class="form-control form-control-lg" placeholder="e.g. Losarin 50" autofocus />
+                        <span asp-validation-for="ProposedName" class="small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Ingredients" class="form-label"></label>
+                        <input asp-for="Ingredients" class="form-control" placeholder="e.g. Valsartan" />
+                        <div class="form-text">Separate several ingredients with commas.</div>
+                        <span asp-validation-for="Ingredients" class="small"></span>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="DosageForm" class="form-label"></label>
+                            <input asp-for="DosageForm" class="form-control" placeholder="e.g. Tablet" />
+                            <span asp-validation-for="DosageForm" class="small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Strength" class="form-label"></label>
+                            <input asp-for="Strength" class="form-control" placeholder="e.g. 50 mg" />
+                            <span asp-validation-for="Strength" class="small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Optional context for your colleagues"></textarea>
+                        <span asp-validation-for="Notes" class="small"></span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary" data-loading-text="Screening…">
+                            <span class="spinner-border spinner-border-sm btn-spinner" aria-hidden="true"></span>
+                            <span class="btn-icon">@Icon.Svg("scan")</span>
+                            <span class="btn-label">Run screening</span>
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
         </div>
-        <div class="col-md-6 mb-3">
-            <label asp-for="Strength" class="form-label"></label>
-            <input asp-for="Strength" class="form-control" placeholder="e.g. 50 mg" />
+    </div>
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="card-title">How the comparison works</h2>
+                <ul class="reason-list small text-muted mb-3">
+                    <li>Strengths, numbers and dosage-form words are removed from names before comparing.</li>
+                    <li><strong>Look-alike</strong> compares spelling; <strong>sound-alike</strong> compares pronunciation keys tuned for Indian brand names.</li>
+                    <li>The most similar names are listed, each with the reasons it was flagged.</li>
+                </ul>
+                <div class="notice">
+                    @Icon.Svg("info")
+                    <div>Scores order names for human review. They are not probabilities of medication error.</div>
+                </div>
+            </div>
         </div>
     </div>
-    <div class="mb-3">
-        <label asp-for="Notes" class="form-label"></label>
-        <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
-    </div>
-    <button type="submit" class="btn btn-primary">Run screening</button>
-</form>
+</div>
 @section Scripts { <partial name="_ValidationScriptsPartial" /> }
