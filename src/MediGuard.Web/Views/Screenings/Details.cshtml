@@ -1,14 +1,29 @@
 @model ScreeningDetailsViewModel
+@using MediGuard.Detection
+@*
+    The screening results workspace: the submitted product, a summary of what the detection
+    engine returned, every match in one comparable table, then a detailed comparison and the
+    assessment form for each match. Every figure comes from the stored screening report.
+*@
 @{
     var report = Model.Report;
-    ViewData["Title"] = $"Screening: {report.ProposedName}";
-    var assessed = report.Matches.Count(m => m.Assessment != MatchAssessment.Pending);
+    var profile = UserProfile.From(User);
+    ViewData["Title"] = $"Screening results: {report.ProposedName}";
+    var matches = report.Matches;
+    var assessed = matches.Count(m => m.Assessment != MatchAssessment.Pending);
+    var both = matches.Count(m => m.Signals.LooksAlike && m.Signals.SoundsAlike);
+    var lookOnly = matches.Count(m => m.Signals.LooksAlike && !m.Signals.SoundsAlike);
+    var soundOnly = matches.Count(m => !m.Signals.LooksAlike && m.Signals.SoundsAlike);
+    var cutOff = report.MinimumScore.ToString("0.00");
+    var proposed = new MedicineProfile(report.ProposedName, report.Ingredients.ToList(), report.DosageForm, report.Strength);
     var options = new (MatchAssessment Value, string Title, string Help)[]
     {
         (MatchAssessment.Concern, "Concern", "The proposed name could be confused with this one"),
         (MatchAssessment.NeedsDiscussion, "Needs discussion", "Keep the screening open to discuss it"),
         (MatchAssessment.NotAConcern, "Not a concern", "A reason is required")
     };
+    string Given(string? value, string missing = "Not given") => string.IsNullOrWhiteSpace(value) ? missing : value;
+    string Score(double? value) => value?.ToString("0.00") ?? "n/a";
 }
 <nav aria-label="Breadcrumb" class="no-print">
     <ol class="breadcrumb">
@@ -17,32 +32,39 @@
         <li class="breadcrumb-item active" aria-current="page">@report.ProposedName</li>
     </ol>
 </nav>
-<div class="page-header">
-    <div class="page-header-text">
-        <h1 class="page-title">Similarity report: @report.ProposedName <partial name="_ScreeningStatus" model="report.Status" /></h1>
-        <div class="meta-row mt-2">
-            <span>@Icon.Svg("user") @report.RequestedBy</span>
-            <span>@Icon.Svg("clock") @report.RequestedAt.ToString("d MMM yyyy HH:mm") UTC</span>
-            <span>@Icon.Svg("book") Compared with @report.ComparedCount reference medicines</span>
-            <span>@Icon.Svg("filter") Cut-off @report.MinimumScore.ToString("0.00")</span>
-        </div>
+
+<section class="welcome-banner results-hero">
+    <div class="eyebrow">Screening results · Screening #@report.Id · @profile.Scope</div>
+    <h1 class="page-title">Similarity report: @report.ProposedName <partial name="_ScreeningStatus" model="report.Status" /></h1>
+    <div class="meta-row mt-2">
+        <span>@Icon.Svg("user") @report.RequestedBy</span>
+        <span>@Icon.Svg("clock") @report.RequestedAt.ToString("d MMM yyyy HH:mm") UTC</span>
+        <span>@Icon.Svg("book") Compared with @report.ComparedCount reference medicines</span>
+        <span>@Icon.Svg("filter") Cut-off @cutOff</span>
     </div>
-    <div class="page-actions no-print">
+    <div class="welcome-actions no-print">
+        <a class="btn btn-primary" asp-action="Create">@Icon.Svg("scan") New screening</a>
+        <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">@Icon.Svg("arrow-left") Back to dashboard</a>
         <button type="button" class="btn btn-outline-secondary" data-print>@Icon.Svg("printer") Print</button>
-        <a class="btn btn-primary" asp-action="Create">@Icon.Svg("scan") Screen another name</a>
     </div>
-</div>
+</section>
 
 <div class="row g-4 mb-4">
-    <div class="col-lg-8">
+    <div class="col-xl-5">
         <div class="card h-100">
             <div class="card-body">
-                <h2 class="card-title mb-3">Proposed product</h2>
-                <dl class="detail-list">
-                    <dt>Normalised as</dt><dd><code>@report.NormalizedName</code></dd>
-                    <dt>Ingredients</dt><dd>@(report.Ingredients.Count > 0 ? string.Join(", ", report.Ingredients) : "Not given")</dd>
-                    <dt>Dosage form</dt><dd>@(report.DosageForm ?? "Not given")</dd>
-                    <dt>Strength</dt><dd>@(report.Strength ?? "Not given")</dd>
+                <div class="section-heading"><h2>Submitted medicine</h2></div>
+                <div class="overview-name">
+                    <span class="stat-icon">@Icon.Svg("pill")</span>
+                    <div class="min-w-0">
+                        <div class="overview-brand">@report.ProposedName</div>
+                        <div class="text-muted small">Compared as <code>@report.NormalizedName</code></div>
+                    </div>
+                </div>
+                <dl class="detail-list mb-0">
+                    <dt>Active ingredients</dt><dd>@(report.Ingredients.Count > 0 ? string.Join(", ", report.Ingredients) : "Not given")</dd>
+                    <dt>Strength</dt><dd>@Given(report.Strength)</dd>
+                    <dt>Dosage form</dt><dd>@Given(report.DosageForm)</dd>
                     @if (report.Notes is not null)
                     {
                         <dt>Notes</dt><dd>@report.Notes</dd>
@@ -51,26 +73,25 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <h2 class="card-title mb-3">Assessment progress</h2>
-                @if (report.Matches.Count == 0)
-                {
-                    <p class="text-muted small mb-0">No similar names to assess.</p>
-                }
-                else
-                {
-                    <div class="d-flex justify-content-between small mb-1"><span>@assessed of @report.Matches.Count assessed</span><span>@((assessed * 100 / report.Matches.Count))%</span></div>
-                    <div class="progress mb-3" role="progressbar" aria-label="Assessment progress" aria-valuenow="@assessed" aria-valuemin="0" aria-valuemax="@report.Matches.Count">
-                        <div class="progress-bar" style="width: @(assessed * 100 / report.Matches.Count)%"></div>
+    <div class="col-xl-7">
+        <div class="row g-3 h-100">
+            <div class="col-6"><partial name="_StatCard" model="@(new StatCard("Potential matches", matches.Count, $"At or above the {cutOff} cut-off", "pairs", Url: "#matches"))" /></div>
+            <div class="col-6"><partial name="_StatCard" model="@(new StatCard("Look-alike and sound-alike", both, "Both scores at or above the cut-off", "alert", "tone-coral", "#matches"))" /></div>
+            <div class="col-6"><partial name="_StatCard" model="@(new StatCard("Look-alike only", lookOnly, "Spelling score at or above the cut-off", "eye", "tone-peach", "#matches"))" /></div>
+            <div class="col-6"><partial name="_StatCard" model="@(new StatCard("Sound-alike only", soundOnly, "Pronunciation score at or above the cut-off", "waves", "tone-lavender", "#matches"))" /></div>
+            @if (matches.Count > 0)
+            {
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-body py-3">
+                            <div class="d-flex justify-content-between small mb-1"><span class="fw-semibold">Assessment progress</span><span>@assessed of @matches.Count assessed</span></div>
+                            <div class="progress" role="progressbar" aria-label="Assessment progress" aria-valuenow="@assessed" aria-valuemin="0" aria-valuemax="@matches.Count">
+                                <div class="progress-bar" style="width: @(assessed * 100 / matches.Count)%"></div>
+                            </div>
+                        </div>
                     </div>
-                    @if (report.Status == ScreeningStatus.AwaitingReview)
-                    {
-                        <p class="small text-muted mb-0 no-print">Assess each listed name below. The screening is reviewed once every match has an assessment; matches marked "needs discussion" keep it open.</p>
-                    }
-                }
-            </div>
+                </div>
+            }
         </div>
     </div>
 </div>
@@ -80,20 +101,89 @@
     <div>
         This report lists existing names whose spelling or sound resembles the proposed name. Scores are technical
         comparison signals for ranking, not probabilities of medication error, and the report is not a regulatory or
-        clinical decision.
+        clinical decision. The detection engine has no high, medium or low bands: matches are grouped by whether their
+        look-alike and sound-alike scores reach the screening cut-off.
     </div>
 </div>
 
-@if (report.Matches.Count == 0)
+@if (matches.Count == 0)
 {
-    <div class="card">
-        <partial name="_EmptyState" model="@(new EmptyState("check-circle", "No similar names found", "No reference medicine reached the screening threshold."))" />
+    <div class="card" id="matches">
+        <partial name="_EmptyState" model="@(new EmptyState("check-circle", "No potential matches returned",
+            $"The screening engine returned no reference medicine at or above the {cutOff} cut-off among the {report.ComparedCount} it compared. This is not a finding that the name cannot be confused; it only means no name in the reference catalogue reached the cut-off.",
+            "Screen another name", Url.Action("Create")))" />
     </div>
 }
+else
+{
+    <div class="card table-card mb-4" id="matches">
+        <div class="card-header section-heading mb-0">
+            <h2>Potential matches <span class="text-muted fw-normal">(@matches.Count)</span></h2>
+            <span class="small text-muted d-none d-md-inline">Ranked by technical score</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle results-table">
+                <thead>
+                    <tr>
+                        <th class="num">#</th>
+                        <th>Existing medicine</th>
+                        <th class="d-none d-xl-table-cell">Manufacturer</th>
+                        <th class="d-none d-lg-table-cell">Strength</th>
+                        <th class="d-none d-lg-table-cell">Form</th>
+                        <th class="num" title="Orthographic (spelling) similarity">Look</th>
+                        <th class="num" title="Phonetic (pronunciation) similarity">Sound</th>
+                        <th class="num">Score</th>
+                        <th class="d-none d-xxl-table-cell">Why listed</th>
+                        <th>Assessment</th>
+                        <th class="no-print"><span class="visually-hidden">Details</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var match in matches)
+                {
+                    <tr>
+                        <td class="num text-muted">@match.Rank</td>
+                        <td class="min-w-0">
+                            <a class="fw-semibold" href="#match-@match.Id">@match.BrandName</a>
+                            <div class="text-muted small">@(match.Ingredients.Count > 0 ? string.Join(", ", match.Ingredients) : "No ingredients recorded")</div>
+                        </td>
+                        <td class="d-none d-xl-table-cell">@Given(match.Manufacturer, "Not recorded")</td>
+                        <td class="d-none d-lg-table-cell">@Given(match.Strength, "Not recorded")</td>
+                        <td class="d-none d-lg-table-cell">@Given(match.DosageForm, "Not recorded")</td>
+                        <td class="num">@Score(match.Signals.OrthographicScore)</td>
+                        <td class="num">@Score(match.Signals.PhoneticScore)</td>
+                        <td class="num"><span class="score-chip">@Score(match.Signals.Score)</span></td>
+                        <td class="d-none d-xxl-table-cell small text-muted">@match.Reasons.FirstOrDefault()</td>
+                        <td><partial name="_MatchAssessment" model="match.Assessment" /></td>
+                        <td class="no-print text-end"><a class="btn btn-sm btn-outline-secondary text-nowrap" href="#match-@match.Id">View details</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
 
-@foreach (var match in report.Matches)
+    <div class="section-heading"><h2>Match details</h2></div>
+}
+
+@foreach (var match in matches)
 {
     var form = match.Id == Model.FailedMatchId ? Model.FailedForm! : new ScreeningDecisionFormModel { Version = match.Version };
+    var context = ContextComparer.Compare(proposed, new MedicineProfile(match.BrandName, match.Ingredients.ToList(), match.DosageForm, match.Strength));
+    var comparisons = new (string Title, string Icon, string Proposed, string Existing, bool? Same, string Note)[]
+    {
+        ("Ingredients", "pill",
+            report.Ingredients.Count > 0 ? string.Join(", ", report.Ingredients) : "Not given",
+            match.Ingredients.Count > 0 ? string.Join(", ", match.Ingredients) : "Not recorded",
+            context.IngredientOverlap is null ? null : context.IngredientOverlap == 1,
+            context.IngredientOverlap is null ? "Not compared: missing on one side"
+                : context.SharedIngredients.Count == 0 ? "No active ingredients in common"
+                : $"{context.SharedIngredients.Count} in common: {string.Join(", ", context.SharedIngredients)}"),
+        ("Strength", "filter", Given(report.Strength), Given(match.Strength, "Not recorded"), context.SameStrength,
+            context.SameStrength is null ? "Not compared: missing on one side" : context.SameStrength.Value ? "Same strength" : "Different strengths"),
+        ("Dosage form", "archive", Given(report.DosageForm), Given(match.DosageForm, "Not recorded"), context.SameDosageForm,
+            context.SameDosageForm is null ? "Not compared: missing on one side" : context.SameDosageForm.Value ? "Same dosage form" : "Different dosage forms")
+    };
     <div class="card match-card mb-4" id="match-@match.Id">
         <div class="card-header">
             <div class="d-flex align-items-center gap-3 min-w-0">
@@ -110,6 +200,43 @@
             </div>
         </div>
         <div class="card-body">
+            <div class="name-compare">
+                <div class="name-compare-side">
+                    <span class="name-compare-label">Proposed</span>
+                    <span class="name-compare-name">@report.ProposedName</span>
+                    <span class="name-compare-meta">Compared as <code>@report.NormalizedName</code> · sound key <code>@match.Signals.FirstSoundKey</code></span>
+                </div>
+                <div class="name-compare-link" aria-hidden="true">
+                    <span>@match.Signals.EditDistance</span>
+                    <small>edit(s)</small>
+                </div>
+                <div class="name-compare-side">
+                    <span class="name-compare-label">Existing</span>
+                    <span class="name-compare-name">@match.BrandName</span>
+                    <span class="name-compare-meta">@Given(match.Manufacturer, "Manufacturer not recorded") · sound key <code>@match.Signals.SecondSoundKey</code></span>
+                </div>
+            </div>
+            <p class="visually-hidden">The names are @match.Signals.EditDistance character edit(s) apart.</p>
+
+            <partial name="_ScoreMeters" model="match.Signals" />
+
+            <div class="compare-grid mb-4">
+                @foreach (var item in comparisons)
+                {
+                    <div class="compare-card">
+                        <div class="compare-card-head">
+                            <span class="compare-card-title">@Icon.Svg(item.Icon) @item.Title</span>
+                            <span class="compare-flag @(item.Same switch { true => "is-same", false => "is-different", _ => "is-unknown" })">@(item.Same switch { true => "Same", false => "Different", _ => "Not compared" })</span>
+                        </div>
+                        <dl class="compare-values">
+                            <div><dt>Proposed</dt><dd>@item.Proposed</dd></div>
+                            <div><dt>Existing</dt><dd>@item.Existing</dd></div>
+                        </dl>
+                        <div class="compare-note">@item.Note</div>
+                    </div>
+                }
+            </div>
+
             <div class="row g-4">
                 <div class="col-lg-7">
                     <h2 class="h6">Why it was listed</h2>
@@ -142,6 +269,7 @@
                             }
                         </ul>
                     }
+                    <a class="small d-inline-block mt-3 no-print" href="#matches">@Icon.Svg("arrow-left") Back to all matches</a>
                 </div>
                 <div class="col-lg-5 no-print">
                     <form method="post" asp-action="Decide" asp-route-id="@match.Id" class="surface-muted p-3">

@@ -12,6 +12,48 @@
         <a class="btn btn-primary" asp-controller="Screenings" asp-action="Create">@Icon.Svg("scan") Screen a new name</a>
         <a class="btn btn-outline-secondary" asp-controller="Screenings" asp-action="Index">Screening history</a>
     </div>
+    <dl class="hero-metrics">
+        <div><dt>Similar names found</dt><dd>@data.Screenings.Sum(s => s.MatchCount).ToString("N0")</dd></div>
+        <div><dt>Matches assessed</dt><dd>@data.Screenings.Sum(s => s.MatchCount - s.PendingCount).ToString("N0")</dd></div>
+        <div><dt>Reference medicines</dt><dd>@data.ReferenceCount.ToString("N0")</dd></div>
+    </dl>
+</section>
+
+<section class="card check-card mb-4" aria-labelledby="check-heading">
+    <div class="card-body p-4">
+        <div class="section-heading">
+            <h2 id="check-heading">@Icon.Svg("scan") Check a medicine name</h2>
+            <span class="small text-muted d-none d-md-inline">Results open in a dedicated report</span>
+        </div>
+        <form method="post" asp-controller="Screenings" asp-action="Create" class="row g-3 align-items-end">
+            <div class="col-md-6 col-xl-3">
+                <label class="form-label" for="check-name">Proposed brand name</label>
+                <div class="input-icon">
+                    @Icon.Svg("pill")
+                    <input class="form-control" id="check-name" name="ProposedName" required maxlength="@ScreeningRequest.ProposedNameMaxLength" placeholder="e.g. Losarin 50" autocomplete="off" />
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <label class="form-label" for="check-ingredients">Active ingredients <span class="text-muted fw-normal">(optional)</span></label>
+                <input class="form-control" id="check-ingredients" name="Ingredients" maxlength="1000" placeholder="e.g. Losartan" />
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label" for="check-strength">Strength <span class="text-muted fw-normal">(optional)</span></label>
+                <input class="form-control" id="check-strength" name="Strength" maxlength="@Medicine.StrengthMaxLength" placeholder="e.g. 50 mg" />
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <label class="form-label" for="check-form">Dosage form <span class="text-muted fw-normal">(optional)</span></label>
+                <input class="form-control" id="check-form" name="DosageForm" maxlength="@Medicine.DosageFormMaxLength" placeholder="e.g. Tablet" />
+            </div>
+            <div class="col-md-4 col-xl-2 d-grid">
+                <button type="submit" class="btn btn-primary text-nowrap" data-loading-text="Checking…">
+                    <span class="spinner-border spinner-border-sm btn-spinner" aria-hidden="true"></span>
+                    <span class="btn-icon">@Icon.Svg("search")</span>
+                    <span class="btn-label">Check medicine</span>
+                </button>
+            </div>
+        </form>
+    </div>
 </section>
 
 <div class="row g-3 mb-4">

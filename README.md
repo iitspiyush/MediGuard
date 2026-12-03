@@ -111,8 +111,21 @@ Only the first administrator is created from configuration. If `Seed:AdminEmail`
 
 ## User interface
 
-- **Layout:** a sidebar that shows only the sections the signed-in role can open; it becomes a slide-out menu below 992 px. A top bar shows the user's organisation, a light/dark theme switch and an account menu with name, email, role and organisation.
-- **Dashboards:** separate for administrators, brand screeners, pharmacists and reviewers. Every figure comes from the same services as the rest of the application.
+- **Look:** a soft pastel palette (ivory, mint, aqua, lavender and peach, with charcoal text), frosted-glass cards and rounded components. The palette is defined once as CSS variables at the top of `wwwroot/css/site.css`.
+- **Layout:** a sidebar that shows only the sections the signed-in role can open, with the user's name, role and a sign-out button at the bottom; it becomes a slide-out menu below 992 px. The top bar has:
+  - a catalogue search (it opens the catalogue page with the search filled in)
+  - role-specific quick actions
+  - notifications
+  - a light/dark theme switch
+  - an account menu
+- **Notifications:** work waiting for the signed-in user, worked out from their own data on each page (`ViewComponents/NotificationsViewComponent.cs`). For example, screenings with matches to assess, pairs waiting for a decision in the latest review, a failed review, or locked-out accounts for administrators. Nothing is stored, and the same permissions and organisation isolation apply as on the pages.
+- **Dashboards:** separate for administrators, brand screeners, pharmacists and reviewers. Each has a hero card with key figures. Every figure comes from the same services as the rest of the application.
+- **Screening results workspace:** brand screeners can check a name straight from their dashboard (brand name plus optional ingredients, strength and dosage form). The check opens a dedicated results page at `/Screenings/Details/{id}`, which shows:
+  - the submitted medicine
+  - summary cards: potential matches, then how many are both look-alike and sound-alike, look-alike only, or sound-alike only. These groups follow the engine's own screening cut-off; the engine has no high, medium or low bands.
+  - a table of every match with look-alike, sound-alike and technical scores and its assessment
+  - a detail card per match: the two names side by side, score meters, ingredient, strength and dosage-form comparison (from the engine's `ContextComparer`), the reasons it was listed, assessment history and the assessment form
+  - The page never labels a name safe or dangerous, and a screening with no matches is not presented as safe.
 - **Themes:** light is the default. The choice is saved in the browser (`localStorage`, key `mediguard-theme`) and applied by `wwwroot/js/theme-init.js` in `<head>` before the page is drawn, so the wrong theme never flashes. Colours are CSS variables in `wwwroot/css/site.css` mapped onto Bootstrap 5.3's own variables, so every Bootstrap component follows the theme.
 - **No inline script:** behaviour is in `wwwroot/js/site.js` and driven by data attributes, so the Content Security Policy can keep `script-src 'self'`. This covers the theme switch, password reveal, confirmation dialogs (`data-confirm`), button loading states (`data-loading-text`) and printing. Every page still works without JavaScript.
 - **Icons:** inline SVG from `Infrastructure/Icon.cs`, with no icon font or external request.

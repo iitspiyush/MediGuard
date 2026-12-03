@@ -128,6 +128,152 @@ public partial class InterfaceTests(MediGuardWebFactory factory) : IClassFixture
         Assert.DoesNotContain("/Account/ForgotPassword", page, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData(MediGuardWebFactory.AdminEmail, new[] { "/Admin/CreateUser" }, new[] { "/Reviews/Run", "/Screenings/Create" })]
+    [InlineData(MediGuardWebFactory.AcmeScreener, new[] { "/Screenings/Create" }, new[] { "/Reviews/Run", "/Admin/" })]
+    [InlineData(MediGuardWebFactory.CityPharmacist, new[] { "/Reviews/Run", "/Catalogue/Import" }, new[] { "/Screenings/Create", "/Admin/" })]
+    [InlineData(MediGuardWebFactory.CityReviewer, new[] { "/Reviews" }, new[] { "/Reviews/Run", "/Catalogue/Import", "/Screenings/Create" })]
+    public async Task Quick_actions_offer_only_what_the_role_can_do(string email, string[] shown, string[] hidden)
+    {
+        var client = await factory.SignInAsync(email);
+
+        var page = await client.GetStringAsync("/Home/About", _ct);
+        var menu = Between(page, "class=\"dropdown-menu dropdown-menu-end quick-menu\"", "</div>");
+
+        foreach (var path in shown)
+            Assert.Contains($"\"{path}", menu);
+        foreach (var path in hidden)
+            Assert.DoesNotContain($"\"{path}", menu);
+    }
+
+    [Fact]
+    public async Task The_top_bar_searches_the_catalogue()
+    {
+        var client = await factory.SignInAsync(MediGuardWebFactory.CityReviewer);
+
+        var page = await client.GetStringAsync("/Reviews", _ct);
+
+        Assert.Matches(@"<form class=""topbar-search[^""]*"" method=""get"" role=""search"" action=""/Catalogue""", page);
+        Assert.Contains("name=\"search\"", page);
+    }
+
+    [Fact]
+    public async Task Notifications_list_the_organisations_own_waiting_work()
+    {
+        var zenith = await factory.SignInAsync(MediGuardWebFactory.ZenithScreener);
+        var acme = await factory.SignInAsync(MediGuardWebFactory.AcmeScreener);
+        var token = await MediGuardWebFactory.GetAntiforgeryTokenAsync(zenith, "/Screenings/Create");
+
+        var post = await zenith.PostAsync("/Screenings/Create", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["ProposedName"] = "Dolo 600",
+            ["Ingredients"] = "Paracetamol",
+            ["DosageForm"] = "Tablet",
+            ["__RequestVerificationToken"] = token
+        }), _ct);
+        var reportPath = post.Headers.Location!.OriginalString;
+
+        var zenithMenu = Between(await zenith.GetStringAsync("/Home/About", _ct), "class=\"dropdown-menu dropdown-menu-end notification-menu\"", "</div>\n</div>");
+        var acmeMenu = Between(await acme.GetStringAsync("/Home/About", _ct), "class=\"dropdown-menu dropdown-menu-end notification-menu\"", "</div>\n</div>");
+
+        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
+        Assert.Contains($"href=\"{reportPath}\"", zenithMenu);
+        Assert.Contains("Dolo 600", zenithMenu);
+        Assert.DoesNotContain(reportPath, acmeMenu);
+        Assert.DoesNotContain("Dolo 600", acmeMenu);
+    }
+
+    [Fact]
+    public async Task Checking_a_medicine_from_the_dashboard_opens_its_results_workspace()
+    {
+        var client = await factory.SignInAsync(MediGuardWebFactory.ZenithScreener);
+        var dashboard = await client.GetStringAsync("/", _ct);
+        var token = await MediGuardWebFactory.GetAntiforgeryTokenAsync(client, "/");
+
+        var post = await client.PostAsync("/Screenings/Create", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["ProposedName"] = "Dolo 625",
+            ["Ingredients"] = "Paracetamol",
+            ["Strength"] = "625 mg",
+            ["DosageForm"] = "Tablet",
+            ["__RequestVerificationToken"] = token
+        }), _ct);
+        var reportPath = post.Headers.Location!.OriginalString;
+        var report = WebUtility.HtmlDecode(await client.GetStringAsync(reportPath, _ct));
+
+        // The dashboard form posts the screening fields to the existing screening action.
+        Assert.Matches(@"<form method=""post"" class=""row[^""]*"" action=""/Screenings/Create""", dashboard);
+        foreach (var field in new[] { "ProposedName", "Ingredients", "Strength", "DosageForm" })
+            Assert.Contains($"name=\"{field}\"", dashboard);
+
+        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
+        Assert.StartsWith("/Screenings/Details/", reportPath);
+        Assert.Contains($"Screening #{reportPath.Split('/').Last()}", report);
+        Assert.Contains("Similarity report: Dolo 625", report);
+
+        // Every match is in the summary table and has its own detail card and assessment form.
+        var forms = Regex.Matches(report, "action=\"/Screenings/Decide/(\\d+)\"").Count;
+        Assert.True(forms > 0);
+        Assert.Equal(forms, Regex.Matches(report, "class=\"card match-card ").Count);
+        Assert.Equal(forms, Regex.Matches(report, ">View details</a>").Count);
+        Assert.Matches($@"Potential matches</span>[\s\S]*?<div class=""stat-value"">{forms}</div>", report);
+
+        // The comparison comes from the detection engine's own context comparison.
+        Assert.Contains("score-meter-label\">Look-alike<", report);
+        Assert.Contains("score-meter-label\">Sound-alike<", report);
+        Assert.Contains("score-meter-label\">Technical score<", report);
+        Assert.Contains("Dolo 650", report);
+        Assert.Contains("Different strengths", report);
+        Assert.Contains("1 in common: PARACETAMOL", report);
+        Assert.DoesNotContain(">Safe<", report, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(">Dangerous<", report, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task A_screening_with_no_matches_says_so_without_calling_the_name_safe()
+    {
+        var client = await factory.SignInAsync(MediGuardWebFactory.ZenithScreener);
+        var token = await MediGuardWebFactory.GetAntiforgeryTokenAsync(client, "/Screenings/Create");
+
+        var post = await client.PostAsync("/Screenings/Create", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["ProposedName"] = "Qwyxzuvk",
+            ["__RequestVerificationToken"] = token
+        }), _ct);
+        var report = await client.GetStringAsync(post.Headers.Location, _ct);
+
+        Assert.Contains("No potential matches returned", report);
+        Assert.Contains("This is not a finding that the name cannot be confused", report);
+        Assert.DoesNotContain("action=\"/Screenings/Decide/", report);
+        Assert.DoesNotContain(" safe", report, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Administrators_cannot_open_an_organisations_screening_results()
+    {
+        var screener = await factory.SignInAsync(MediGuardWebFactory.ZenithScreener);
+        var admin = await factory.SignInAsync(MediGuardWebFactory.AdminEmail);
+        var token = await MediGuardWebFactory.GetAntiforgeryTokenAsync(screener, "/Screenings/Create");
+        var post = await screener.PostAsync("/Screenings/Create", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["ProposedName"] = "Dolo 700",
+            ["__RequestVerificationToken"] = token
+        }), _ct);
+
+        var response = await admin.GetAsync(post.Headers.Location, _ct);
+
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.DoesNotContain("Dolo 700", await response.Content.ReadAsStringAsync(_ct));
+    }
+
+    private static string Between(string html, string start, string end)
+    {
+        var from = html.IndexOf(start, StringComparison.Ordinal);
+        Assert.True(from >= 0, $"Missing {start}");
+        var to = html.IndexOf(end, from + start.Length, StringComparison.Ordinal);
+        return html[from..(to < 0 ? html.Length : to)];
+    }
+
     private static List<string> NavigationLinks(string html)
     {
         var sidebar = html[html.IndexOf("<nav class=\"sidebar-inner\">", StringComparison.Ordinal)..];

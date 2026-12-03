@@ -53,6 +53,7 @@
         <div class="card mb-4">
             <div class="card-body">
                 <h2 class="card-title mb-3">Why this pair was flagged</h2>
+                <partial name="_ScoreMeters" model="pair.Signals" />
                 <ul class="reason-list">
                     @foreach (var reason in pair.Reasons)
                     {

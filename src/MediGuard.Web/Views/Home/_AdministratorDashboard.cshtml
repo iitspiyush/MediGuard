@@ -17,6 +17,11 @@
         <a class="btn btn-outline-secondary" asp-controller="Admin" asp-action="Organisations">Organisations</a>
         <a class="btn btn-outline-secondary" asp-controller="Catalogue" asp-action="Import">Import reference data</a>
     </div>
+    <dl class="hero-metrics">
+        <div><dt>Hospitals</dt><dd>@hospitals</dd></div>
+        <div><dt>Pharmaceutical companies</dt><dd>@companies</dd></div>
+        <div><dt>Reference CSV imports</dt><dd>@data.Imports.Count</dd></div>
+    </dl>
 </section>
 
 <div class="row g-3 mb-4">

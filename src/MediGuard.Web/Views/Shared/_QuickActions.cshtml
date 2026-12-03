@@ -1,0 +1,43 @@
+@* The most common next steps for the signed-in role, one click from every page. *@
+@{
+    async Task<bool> Can(string policy) => (await Authorization.AuthorizeAsync(User, policy)).Succeeded;
+    var canScreen = await Can(Policies.ScreenBrands);
+    var canManage = await Can(Policies.ManageCatalogue);
+    var canReview = await Can(Policies.ReviewPairs);
+    var canAdminister = await Can(Policies.Administer);
+}
+@if (canScreen || canReview || canAdminister)
+{
+    <div class="dropdown">
+        <button class="btn btn-primary btn-sm topbar-action" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            @Icon.Svg("plus") <span class="d-none d-sm-inline">Quick actions</span><span class="visually-hidden d-sm-none">Quick actions</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end quick-menu">
+            @if (canScreen)
+            {
+                <a class="dropdown-item" asp-controller="Screenings" asp-action="Create">@Icon.Svg("scan") Screen a new name</a>
+                <a class="dropdown-item" asp-controller="Screenings" asp-action="Index">@Icon.Svg("history") Screening history</a>
+            }
+            @if (canManage)
+            {
+                <form method="post" asp-controller="Reviews" asp-action="Run"
+                      data-confirm="Analyse every medicine in your catalogue for look-alike and sound-alike pairs? The review runs in the background and this can take a minute for large catalogues."
+                      data-confirm-title="Run a catalogue review" data-confirm-button="Run review">
+                    <button type="submit" class="dropdown-item">@Icon.Svg("refresh") Run a catalogue review</button>
+                </form>
+                <a class="dropdown-item" asp-controller="Catalogue" asp-action="Create">@Icon.Svg("plus") Add a medicine</a>
+                <a class="dropdown-item" asp-controller="Catalogue" asp-action="Import">@Icon.Svg("upload") Import a CSV</a>
+            }
+            else if (canReview)
+            {
+                <a class="dropdown-item" asp-controller="Reviews" asp-action="Index">@Icon.Svg("pairs") Catalogue reviews</a>
+            }
+            @if (canAdminister)
+            {
+                <a class="dropdown-item" asp-controller="Admin" asp-action="CreateUser">@Icon.Svg("users") Add a user</a>
+                <a class="dropdown-item" asp-controller="Admin" asp-action="Organisations">@Icon.Svg("building") Add an organisation</a>
+                <a class="dropdown-item" asp-controller="Catalogue" asp-action="Import">@Icon.Svg("upload") Import reference data</a>
+            }
+        </div>
+    </div>
+}

@@ -113,7 +113,17 @@
                         </ul>
 
                         <div class="sidebar-footer">
-                            Scores are text-similarity signals for human review, not clinical risk assessments.
+                            <div class="sidebar-profile">
+                                <span class="avatar @(profile.IsPlatformAdministrator ? "avatar-admin" : "")">@profile.Initials</span>
+                                <div class="sidebar-profile-text">
+                                    <span class="profile-name">@profile.DisplayName</span>
+                                    <span class="profile-role">@profile.RoleLabel</span>
+                                </div>
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="icon-button icon-button-sm" aria-label="Sign out" title="Sign out">@Icon.Svg("logout")</button>
+                                </form>
+                            </div>
+                            <p class="sidebar-note">Scores are text-similarity signals for human review, not clinical risk assessments.</p>
                         </div>
                     </nav>
                 </div>
@@ -124,9 +134,19 @@
                     <button class="icon-button d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open menu">
                         @Icon.Svg("menu")
                     </button>
-                    <div class="topbar-context">
+                    <form class="topbar-search d-none d-md-flex" method="get" asp-controller="Catalogue" asp-action="Index" role="search">
+                        <div class="input-icon">
+                            @Icon.Svg("search")
+                            <input type="search" name="search" class="form-control" placeholder="@(canReview ? "Search your catalogue by brand or ingredient" : "Search the reference catalogue")" aria-label="Search medicines" />
+                        </div>
+                    </form>
+                    <div class="topbar-context d-md-none">
                         <span class="topbar-org">@Icon.Svg(profile.IsPlatformAdministrator ? "shield" : "building") <span class="text-truncate">@profile.Scope</span></span>
                     </div>
+                    <div class="flex-grow-1 d-none d-md-block"></div>
+                    <a class="icon-button d-md-none" asp-controller="Catalogue" asp-action="Index" aria-label="Search medicines" title="Search medicines">@Icon.Svg("search")</a>
+                    <partial name="_QuickActions" />
+                    @await Component.InvokeAsync("Notifications")
                     <button type="button" class="icon-button theme-toggle" data-theme-toggle aria-label="Switch theme" title="Switch theme">
                         <span class="icon-moon">@Icon.Svg("moon")</span>
                         <span class="icon-sun">@Icon.Svg("sun")</span>

@@ -1,0 +1,35 @@
+@model MediGuard.Web.ViewComponents.NotificationList
+<div class="dropdown">
+    <button class="icon-button notification-button" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+            aria-label="Notifications@(Model.Items.Count > 0 ? $", {Model.Items.Count} waiting" : "")" title="Notifications">
+        @Icon.Svg("bell")
+        @if (Model.Items.Count > 0)
+        {
+            <span class="notification-count" aria-hidden="true">@Model.Items.Count</span>
+        }
+    </button>
+    <div class="dropdown-menu dropdown-menu-end notification-menu">
+        <div class="notification-header">Needs your attention</div>
+        @if (Model.Unavailable)
+        {
+            <p class="notification-empty">Notifications are unavailable right now.</p>
+        }
+        else if (Model.Items.Count == 0)
+        {
+            <p class="notification-empty">@Icon.Svg("check-circle") You're all caught up.</p>
+        }
+        else
+        {
+            @foreach (var item in Model.Items)
+            {
+                <a class="notification-item" href="@item.Url">
+                    <span class="attention-dot tone-@item.Tone"></span>
+                    <span class="min-w-0">
+                        <span class="notification-title">@item.Title</span>
+                        <span class="notification-text">@item.Text</span>
+                    </span>
+                </a>
+            }
+        }
+    </div>
+</div>

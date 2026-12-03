@@ -39,7 +39,9 @@ public sealed record ScreeningReportMatch(
     IReadOnlyList<string> Reasons,
     MatchAssessment Assessment,
     Guid Version,
-    IReadOnlyList<ScreeningDecisionItem> Decisions);
+    IReadOnlyList<ScreeningDecisionItem> Decisions,
+    IReadOnlyList<string> Ingredients,
+    string? Strength);
 
 public sealed record ScreeningDecisionItem(DateTime DecidedAt, string DecidedBy, MatchAssessment Outcome, string? Comment);
 
@@ -153,7 +155,9 @@ public class ScreeningService(
                     m.Decisions
                         .OrderByDescending(d => d.DecidedAt)
                         .Select(d => new ScreeningDecisionItem(d.DecidedAt, names.GetValueOrDefault(d.DecidedByUserId, "Unknown user"), d.Outcome, d.Comment))
-                        .ToList());
+                        .ToList(),
+                    medicine.Lines.Select(l => l.Name).Order(StringComparer.OrdinalIgnoreCase).ToList(),
+                    Composition.Strength(medicine.Lines));
             })
             .ToList();
 

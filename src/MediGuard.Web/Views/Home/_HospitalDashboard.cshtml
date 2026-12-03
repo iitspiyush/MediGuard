@@ -38,6 +38,11 @@
         }
         <a class="btn btn-outline-secondary" asp-controller="Reviews" asp-action="Index">Catalogue reviews</a>
     </div>
+    <dl class="hero-metrics">
+        <div><dt>Completed reviews</dt><dd>@data.Reviews.Count(r => r.Status == ReviewRunStatus.Completed).ToString("N0")</dd></div>
+        <div><dt>Pairs decided</dt><dd>@((latest is null ? 0 : latest.PairCount - latest.PendingCount).ToString("N0"))</dd></div>
+        <div><dt>Reference medicines</dt><dd>@data.ReferenceCount.ToString("N0")</dd></div>
+    </dl>
 </section>
 
 @if (data.Active is { } active)

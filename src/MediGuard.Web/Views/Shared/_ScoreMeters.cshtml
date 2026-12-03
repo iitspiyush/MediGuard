@@ -1,0 +1,25 @@
+@model SimilaritySignals
+@* The three headline similarity scores as meters. Technical signals only: never a safety verdict. *@
+<div class="score-meters" aria-label="Similarity scores">
+    @{
+        var meters = new (string Label, double? Value, string Help, string Tone)[]
+        {
+            ("Look-alike", Model.OrthographicScore, "Spelling similarity (orthographic)", "tone-mint"),
+            ("Sound-alike", Model.PhoneticScore, "Pronunciation similarity (phonetic)", "tone-lavender"),
+            ("Technical score", Model.Score, "The stronger of the two; used to rank results", "tone-peach")
+        };
+    }
+    @foreach (var meter in meters)
+    {
+        <div class="score-meter @meter.Tone">
+            <div class="score-meter-head">
+                <span class="score-meter-label">@meter.Label</span>
+                <span class="score-meter-value">@(meter.Value?.ToString("0.00") ?? "n/a")</span>
+            </div>
+            <div class="progress score-meter-bar" role="progressbar" aria-label="@meter.Label" aria-valuenow="@((meter.Value ?? 0) * 100)" aria-valuemin="0" aria-valuemax="100">
+                <div class="progress-bar" style="width: @(((meter.Value ?? 0) * 100).ToString("0"))%"></div>
+            </div>
+            <div class="score-meter-help">@meter.Help</div>
+        </div>
+    }
+</div>
