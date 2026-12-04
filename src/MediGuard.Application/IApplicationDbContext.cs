@@ -28,4 +28,7 @@ public interface IApplicationDbContext
     /// needs the generated id) as one atomic unit.
     /// </summary>
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken = default);
+
+    /// <summary>Stops tracking every loaded entity, so a long bulk load does not slow down as it grows.</summary>
+    void ClearChangeTracker();
 }

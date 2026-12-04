@@ -30,7 +30,7 @@
                             <span class="cell-sub d-md-none">@screening.RequestedAt.ToString("d MMM yyyy HH:mm") UTC</span>
                         </td>
                         <td class="d-none d-md-table-cell text-muted text-nowrap">@screening.RequestedAt.ToString("d MMM yyyy HH:mm")</td>
-                        <td class="num d-none d-lg-table-cell">@screening.ComparedCount</td>
+                        <td class="num d-none d-lg-table-cell">@screening.ComparedCount.ToString("N0")</td>
                         <td class="num">@screening.MatchCount</td>
                         <td class="num d-none d-sm-table-cell">@(screening.TopScore?.ToString("0.00") ?? "–")</td>
                         <td>

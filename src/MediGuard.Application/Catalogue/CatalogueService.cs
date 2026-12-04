@@ -14,7 +14,8 @@ public enum CatalogueScope
 }
 
 public sealed record MedicineSummary(
-    int Id, string BrandName, string? DosageForm, string Composition, string? Manufacturer, bool IsReference, bool IsWithdrawn);
+    int Id, string BrandName, string? DosageForm, string Composition, string? Manufacturer, bool IsReference, bool IsWithdrawn,
+    string? SourceDescription = null);
 
 public sealed record MedicineDetails(
     int Id,
@@ -25,7 +26,9 @@ public sealed record MedicineDetails(
     bool IsReference,
     DateTime CreatedAt,
     DateTime? WithdrawnAt,
-    ImportProvenance? Provenance);
+    ImportProvenance? Provenance,
+    string? SourceCode = null,
+    string? SourceDescription = null);
 
 public sealed record ImportProvenance(int BatchId, string SourceName, string FileName, DateTime ImportedAt);
 
@@ -65,13 +68,15 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
                 m.Manufacturer,
                 m.OrganisationId,
                 m.WithdrawnAt,
+                m.SourceDescription,
                 Lines = m.Ingredients.Select(i => new Composition.Line(i.Ingredient!.Name, i.Strength)).ToList()
             })
             .ToListAsync(cancellationToken);
 
         var items = rows
             .Select(m => new MedicineSummary(
-                m.Id, m.BrandName, m.DosageForm, Composition.Describe(m.Lines), m.Manufacturer, m.OrganisationId is null, m.WithdrawnAt is not null))
+                m.Id, m.BrandName, m.DosageForm, Composition.Describe(m.Lines), m.Manufacturer, m.OrganisationId is null, m.WithdrawnAt is not null,
+                m.SourceDescription))
             .ToList();
 
         return new PagedResult<MedicineSummary>(items, page, pageSize, total);
@@ -93,6 +98,8 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
                 m.CreatedAt,
                 m.WithdrawnAt,
                 m.ImportBatchId,
+                m.SourceCode,
+                m.SourceDescription,
                 Lines = m.Ingredients.Select(i => new Composition.Line(i.Ingredient!.Name, i.Strength)).ToList()
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -109,7 +116,8 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
 
         return new MedicineDetails(
             medicine.Id, medicine.BrandName, medicine.DosageForm, medicine.Manufacturer,
-            medicine.Lines.OrderBy(l => l.Name).ToList(), medicine.OrganisationId is null, medicine.CreatedAt, medicine.WithdrawnAt, provenance);
+            medicine.Lines.OrderBy(l => l.Name).ToList(), medicine.OrganisationId is null, medicine.CreatedAt, medicine.WithdrawnAt, provenance,
+            medicine.SourceCode, medicine.SourceDescription);
     }
 
     public async Task<int> AddMedicineAsync(NewMedicine input, CancellationToken cancellationToken = default)

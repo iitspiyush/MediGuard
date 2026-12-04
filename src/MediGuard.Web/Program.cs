@@ -7,7 +7,9 @@ using MediGuard.Infrastructure;
 using MediGuard.Web.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
-var builder = WebApplication.CreateBuilder(args);
+// "import-nrces <folder>" loads the NRCeS reference package and exits instead of serving.
+var importCommand = NrcesImportCommand.Parse(args);
+var builder = WebApplication.CreateBuilder(importCommand is null ? args : []);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, HttpCurrentUser>();
@@ -42,6 +44,9 @@ builder.Services
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+
+if (importCommand is not null)
+    return await importCommand.RunAsync(app.Services, app.Configuration);
 
 await DatabaseSeeder.SeedAsync(app.Services, app.Configuration, app.Environment, app.Logger);
 
@@ -89,6 +94,7 @@ app.MapControllerRoute(
     .WithStaticAssets();
 
 app.Run();
+return 0;
 
 // Exposed for WebApplicationFactory in integration tests.
 public partial class Program;

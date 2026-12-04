@@ -45,6 +45,8 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
         }, cancellationToken);
     }
 
+    public void ClearChangeTracker() => ChangeTracker.Clear();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -85,10 +87,15 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
             entity.Property(m => m.BrandName).HasMaxLength(Medicine.BrandNameMaxLength);
             entity.Property(m => m.DosageForm).HasMaxLength(Medicine.DosageFormMaxLength);
             entity.Property(m => m.Manufacturer).HasMaxLength(Medicine.ManufacturerMaxLength);
-            // One entry per product and form in each catalogue. SQL Server treats NULLs as equal
-            // in unique indexes, so this also covers the reference catalogue and missing forms.
-            // EF would add an IS NOT NULL filter for the nullable columns; it is removed on purpose.
-            entity.HasIndex(m => new { m.OrganisationId, m.BrandName, m.DosageForm }).IsUnique().HasFilter(null);
+            entity.Property(m => m.SourceCode).HasMaxLength(Medicine.SourceCodeMaxLength);
+            entity.Property(m => m.SourceDescription).HasMaxLength(Medicine.SourceDescriptionMaxLength);
+            // One entry per product and form for medicines entered in MediGuard. SQL Server treats
+            // NULLs as equal in unique indexes, so this also covers the reference catalogue and missing
+            // forms. Medicines from a source dictionary are excluded: the source lists one brand in
+            // several strengths, and the same name from several suppliers, as separate products.
+            entity.HasIndex(m => new { m.OrganisationId, m.BrandName, m.DosageForm }).IsUnique().HasFilter("[SourceCode] IS NULL");
+            // Each source record is loaded once.
+            entity.HasIndex(m => m.SourceCode).IsUnique().HasFilter("[SourceCode] IS NOT NULL");
 
             entity.HasOne<Organisation>().WithMany().HasForeignKey(m => m.OrganisationId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<ImportBatch>().WithMany().HasForeignKey(m => m.ImportBatchId).OnDelete(DeleteBehavior.Restrict);

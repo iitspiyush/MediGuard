@@ -39,7 +39,7 @@
     <div class="meta-row mt-2">
         <span>@Icon.Svg("user") @report.RequestedBy</span>
         <span>@Icon.Svg("clock") @report.RequestedAt.ToString("d MMM yyyy HH:mm") UTC</span>
-        <span>@Icon.Svg("book") Compared with @report.ComparedCount reference medicines</span>
+        <span>@Icon.Svg("book") Compared with @report.ComparedCount.ToString("N0") reference medicines</span>
         <span>@Icon.Svg("filter") Cut-off @cutOff</span>
     </div>
     <div class="welcome-actions no-print">
@@ -110,7 +110,7 @@
 {
     <div class="card" id="matches">
         <partial name="_EmptyState" model="@(new EmptyState("check-circle", "No potential matches returned",
-            $"The screening engine returned no reference medicine at or above the {cutOff} cut-off among the {report.ComparedCount} it compared. This is not a finding that the name cannot be confused; it only means no name in the reference catalogue reached the cut-off.",
+            $"The screening engine returned no reference medicine at or above the {cutOff} cut-off among the {report.ComparedCount:N0} it compared. This is not a finding that the name cannot be confused; it only means no name in the reference catalogue reached the cut-off.",
             "Screen another name", Url.Action("Create")))" />
     </div>
 }

@@ -77,6 +77,20 @@
         <div class="card">
             <div class="card-body">
                 <h2 class="card-title mb-3">Source</h2>
+                @if (medicine.SourceCode is not null)
+                {
+                    <div class="source-field">
+                        <div class="source-label">NRCeS brand identifier</div>
+                        <code class="text-break">@medicine.SourceCode</code>
+                    </div>
+                    @if (medicine.SourceDescription is not null)
+                    {
+                        <div class="source-field">
+                            <div class="source-label">Source description</div>
+                            <div class="text-break">@medicine.SourceDescription</div>
+                        </div>
+                    }
+                }
                 @if (medicine.Provenance is { } source)
                 {
                     <p class="mb-1">Imported from <strong class="text-break">@source.FileName</strong></p>
@@ -91,4 +105,8 @@
         </div>
     </div>
 </div>
+@if (medicine.SourceCode is not null)
+{
+    <partial name="_NrcesAttribution" />
+}
 <a class="back-link mt-4" asp-action="Index" asp-route-scope="@scope">@Icon.Svg("arrow-left") Back to catalogue</a>

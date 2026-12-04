@@ -1,6 +1,7 @@
 using MediGuard.Application;
 using MediGuard.Application.Auditing;
 using MediGuard.Application.Catalogue;
+using MediGuard.Application.Catalogue.Nrces;
 using MediGuard.Application.Reviews;
 using MediGuard.Application.Screening;
 using MediGuard.Detection;
@@ -55,6 +56,12 @@ public sealed class ServiceHarness : IDisposable
     {
         var context = Context(user);
         return new CatalogueService(context, user, Audit(context, user));
+    }
+
+    public NrcesImportService NrcesImport(TestUser user)
+    {
+        var context = Context(user);
+        return new NrcesImportService(context, user, Audit(context, user));
     }
 
     public ScreeningService Screening(TestUser user)

@@ -1,6 +1,7 @@
 using MediGuard.Application.Administration;
 using MediGuard.Application.Auditing;
 using MediGuard.Application.Catalogue;
+using MediGuard.Application.Catalogue.Nrces;
 using MediGuard.Application.Reviews;
 using MediGuard.Application.Screening;
 using MediGuard.Detection;
@@ -19,6 +20,7 @@ public static class DependencyInjection
 
         services.AddScoped<AuditLog>();
         services.AddScoped<CatalogueService>();
+        services.AddScoped<NrcesImportService>();
         services.AddScoped<ScreeningService>();
         services.AddScoped<CatalogueReviewService>();
         services.AddScoped<CatalogueReviewProcessor>();

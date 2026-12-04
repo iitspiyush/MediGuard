@@ -2462,3 +2462,27 @@ details.signals[open] summary {
   height: 1.15rem;
   color: var(--mg-primary);
 }
+
+/* Licence attribution for imported reference data (CC BY 4.0). */
+.source-attribution {
+  margin: 1.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--mg-text-muted);
+}
+
+.card .source-attribution {
+  margin-top: 0;
+}
+
+.source-field {
+  margin-bottom: 0.875rem;
+}
+
+.source-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--mg-text-muted);
+}

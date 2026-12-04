@@ -47,7 +47,7 @@ In Development the app applies migrations on start-up (`Database:MigrateOnStartu
 - roles and the administrator `admin@mediguard.test`
 - two pharmaceutical companies and one hospital, with demo users sharing `Seed:DemoPassword`:
   `screener@acme-pharma.test`, `screener@zenith-pharma.test`, `pharmacist@cityhospital.test` and `reviewer@cityhospital.test`
-- an illustrative reference catalogue and hospital catalogue from `src/MediGuard.Web/SeedData`. This is demo data, not an official registry.
+- an illustrative reference catalogue and hospital catalogue from `src/MediGuard.Web/SeedData`. This is demo data, not an official registry. Load the real reference data with the NRCeS import below; it withdraws the illustrative reference entries.
 
 To apply migrations without running the app:
 
@@ -187,6 +187,35 @@ Errors use problem details:
 Decisions accept an optional `expectedVersion` (the `version` returned with the pair or match). When it is sent, a decision made from an outdated view is refused with 409 instead of overwriting someone else's decision.
 
 Import `postman/MediGuard.postman_collection.json` into Postman, set the `email` and `password` collection variables, then run **Get token** first.
+
+## Reference data: NRCeS Common Drug Codes for India
+
+The real reference catalogue comes from the **Common Drug Codes for India (Flat Files Package)** published by NRCeS, C-DAC Pune (about 94,000 brands). The package is not stored in this repository: its licence allows redistribution only within India. Download it, unpack it anywhere, and import it from the command line. The import runs as a platform administrator (`Seed:AdminEmail`, or `--admin <email>`) and the web app does not need to be running.
+
+```bash
+dotnet run --project src/MediGuard.Web -- import-nrces ~/Downloads/CommonDrugCodesForIndia_FlatFilePackage --dry-run
+```
+
+The dry run reads and checks every file and prints what would change, without writing anything. Back up the database (see *Backup and recovery*), then run the same command without `--dry-run`.
+
+How the files are used:
+
+| MediGuard | NRCeS source |
+|---|---|
+| Brand name (compared by the detection engine) | `ProductMaster` product name, e.g. "Pantocid" |
+| Source description | `BrandMaster` brand name, e.g. "Pantocid 40 mg/vial powder for solution for injection" |
+| Source code | `BrandMaster` identifier (traces the entry back to NRCeS) |
+| Dosage form | `GenericMaster` → `DrugFormMaster` coded dose form |
+| Manufacturer | `SupplierMaster` supplier name |
+| Ingredients and strengths | `GenericMaster` → `SubstanceMaster` substances; each strength is read from the generic name |
+
+Clinical text (indications, contraindications, interactions, toxicity), routes and chemistry columns are not imported. The product name is used rather than the full brand text because the full text ends in dose-form wording ("oral tablet", "powder for solution for injection") that the normaliser does not remove and that would make unrelated names look similar.
+
+The import is one transaction, recorded as an import batch with the problems found in the source (for example brands with no generic, or strengths that could not be read) and an audit entry. It can be re-run with a newer package: records are matched on their NRCeS identifier, so new brands are added, changed ones updated and brands no longer listed withdrawn. Reference entries not loaded from NRCeS (the illustrative demo data) are withdrawn too. Nothing is deleted, because past screening results refer to these medicines.
+
+Known limits of the source data: substances use SNOMED CT names, which are often salts or international names (for example "Acetaminophen" rather than "Paracetamol"), so a screening that enters "Paracetamol" shares no ingredient with those medicines. This affects the context shown beside a match, not the name score. Licence status, licence number and excipients are empty in the package.
+
+**Attribution.** Common Drug Codes for India (Flat Files Package) © 2019 Centre for Development of Advanced Computing (C-DAC), Pune, produced by the National Resource Centre for EHR Standards (NRCeS), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The package contains SNOMED CT content used under the SNOMED CT Affiliate Licence; redistribution and derived products are permitted within India. Brand and trade names belong to their owners. C-DAC does not warrant the accuracy, completeness or adequacy of the content. MediGuard shows this attribution on the reference catalogue, on each imported medicine and on the About page.
 
 ## Catalogue CSV format
 
