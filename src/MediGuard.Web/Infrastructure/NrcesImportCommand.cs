@@ -8,18 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MediGuard.Web.Infrastructure;
 
-/// <summary>
-/// <c>dotnet run --project src/MediGuard.Web -- import-nrces &lt;folder&gt; [--dry-run] [--admin &lt;email&gt;]</c>
-/// loads the NRCeS Common Drug Codes for India package into the reference catalogue and exits
-/// instead of starting the web server. With --dry-run it reads and checks everything and reports
-/// what would change, without writing to the database. The import is recorded against a platform
-/// administrator (Seed:AdminEmail unless --admin is given).
-/// </summary>
+
 public sealed record NrcesImportCommand(string Folder, bool DryRun, string? AdminEmail)
 {
     public const string Name = "import-nrces";
 
-    /// <summary>Null when the arguments are not this command, so the web server starts as usual.</summary>
     public static NrcesImportCommand? Parse(string[] args)
     {
         if (args.Length == 0 || args[0] != Name)

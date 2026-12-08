@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MediGuard.Application;
 
-/// <summary>Translates between stored medicines and the detection engine's inputs and outputs.</summary>
 internal static class DetectionMapping
 {
     public static async Task<List<CatalogueEntry>> LoadCatalogueAsync(IQueryable<Medicine> medicines, CancellationToken cancellationToken)
@@ -43,7 +42,6 @@ internal static class DetectionMapping
         match.Basis.HasFlag(MatchBasis.LookAlike),
         match.Basis.HasFlag(MatchBasis.SoundAlike));
 
-    // Sound keys are stored for display only; a very long name can produce a key longer than the column.
     private static string Truncate(string soundKey) =>
         soundKey.Length <= SimilaritySignals.SoundKeyMaxLength ? soundKey : soundKey[..SimilaritySignals.SoundKeyMaxLength];
 }

@@ -5,10 +5,7 @@ namespace MediGuard.Application;
 
 internal static class OrganisationAccess
 {
-    /// <summary>
-    /// Returns the caller's organisation id, failing unless they belong to an organisation
-    /// of the required type. Web policies check this too; this is the second line of defence.
-    /// </summary>
+
     public static async Task<int> RequireAsync(
         IApplicationDbContext db, ICurrentUser currentUser, OrganisationType requiredType, CancellationToken cancellationToken)
     {

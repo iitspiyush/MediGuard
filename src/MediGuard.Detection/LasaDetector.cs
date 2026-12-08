@@ -1,15 +1,5 @@
 namespace MediGuard.Detection;
 
-/// <summary>
-/// Finds and ranks look-alike / sound-alike medicine names, either for one proposed
-/// name against a catalogue (brand screening) or within a catalogue (hospital review).
-/// </summary>
-/// <remarks>
-/// Ranking score = max(orthographic, phonetic), where orthographic is the mean of the
-/// Levenshtein, Jaro-Winkler and bigram similarities. A pair is a LASA concern if it
-/// looks alike <em>or</em> sounds alike, so the stronger of the two drives the rank.
-/// The score orders candidates for human review; it is not a validated risk measure.
-/// </remarks>
 public sealed class LasaDetector
 {
     private readonly DetectionOptions _options;
@@ -34,8 +24,7 @@ public sealed class LasaDetector
         var proposedName = PreparedName.Create(proposed.Name)
             ?? throw new ArgumentException($"'{proposed.Name}' does not contain a medicine name to screen.", nameof(proposed));
 
-        // Every existing name is compared: screening one name is linear in catalogue
-        // size, and missing a match matters more here than a few milliseconds.
+
         var matches = new List<CandidateMatch>();
         foreach (var entry in catalogue)
         {
@@ -67,9 +56,7 @@ public sealed class LasaDetector
                 entries.Add((entry, name));
         }
 
-        // Rows of the comparison are independent, so they run in parallel. Each row keeps
-        // its pairs in candidate order, and rows are joined in index order, so the result
-        // is identical to a sequential run.
+
         var index = new CandidateBlocking(entries.Select(e => e.Name).ToList());
         var rows = new List<CandidatePair>[entries.Count];
         Parallel.For(0, entries.Count, i =>
@@ -113,9 +100,7 @@ public sealed class LasaDetector
         return new LasaMatch(name, context, orthographic, phonetic, score, basis, reasons);
     }
 
-    // The same product listed twice (same name, same ingredients, no known difference in
-    // form or strength) is a catalogue data issue, not a LASA pair. Strength and form
-    // variants of one brand are kept: picking the wrong one is a real error.
+
     private static bool IsDuplicateListing(LasaMatch match) =>
         match.Name.EditDistance == 0
         && match.Context.IngredientOverlap == 1

@@ -26,7 +26,6 @@ public sealed record PairSummary(
     bool SoundsAlike,
     PairStatus Status);
 
-/// <summary>A review with one page of its pairs (filtered by status when one is given), highest score first.</summary>
 public sealed record ReviewDetails(ReviewSummary Summary, string RequestedBy, PagedResult<PairSummary> Pairs);
 
 public sealed record PairMedicine(int Id, string BrandName, string? DosageForm, string Composition, string? Manufacturer);
@@ -44,21 +43,11 @@ public sealed record PairDetails(
     Guid Version,
     IReadOnlyList<DecisionHistoryItem> Decisions);
 
-/// <param name="ExpectedVersion">
-/// The pair version the decision was made from (shown with the pair). When given, the
-/// decision is refused if someone else has decided the pair since.
-/// </param>
 public sealed record DecisionInput(PairStatus Outcome, string? Comment, string? Mitigation, Guid? ExpectedVersion = null);
 
-/// <summary>
-/// Workflow 2: a hospital analyses its own catalogue for confusable pairs and records
-/// human review decisions on each one. Runs are queued here and carried out by
-/// <see cref="CatalogueReviewProcessor"/> in the background.
-/// </summary>
 public class CatalogueReviewService(
     IApplicationDbContext db, ICurrentUser currentUser, DetectionOptions options, AuditLog audit, IUserDirectory users, IReviewQueue queue)
 {
-    /// <summary>Queues a review of the caller's catalogue and returns its id.</summary>
     public async Task<int> RequestAsync(CancellationToken cancellationToken = default)
     {
         var organisationId = await OrganisationAccess.RequireAsync(db, currentUser, OrganisationType.Hospital, cancellationToken);
@@ -67,7 +56,6 @@ public class CatalogueReviewService(
         if (activeMedicines < 2)
             throw new RequestValidationException("Add at least two medicines to the catalogue before running a review.");
 
-        // One run at a time per hospital: a second would analyse the same catalogue again.
         if (await Reviews().AnyAsync(r => r.Status == ReviewRunStatus.Queued || r.Status == ReviewRunStatus.Running, cancellationToken))
             throw new RequestValidationException("A review of this catalogue is already queued or running. Wait for it to finish.");
 
@@ -96,7 +84,6 @@ public class CatalogueReviewService(
             .ToListAsync(cancellationToken);
     }
 
-    /// <summary>Null when the review does not exist or belongs to another organisation.</summary>
     public const int MaxPageSize = 200;
 
     public Task<ReviewDetails?> GetAsync(int reviewId, PairStatus? status, CancellationToken cancellationToken = default) =>
@@ -142,7 +129,6 @@ public class CatalogueReviewService(
             review.Summary, names.GetValueOrDefault(review.RequestedByUserId, "Unknown user"), new PagedResult<PairSummary>(pairs, page, pageSize, total));
     }
 
-    /// <summary>Null when the pair does not exist or belongs to another organisation.</summary>
     public async Task<PairDetails?> GetPairAsync(int pairId, CancellationToken cancellationToken = default)
     {
         var pair = await db.LasaPairs
@@ -190,7 +176,6 @@ public class CatalogueReviewService(
                 .ToList());
     }
 
-    /// <summary>Returns false when the pair does not exist or belongs to another organisation.</summary>
     public async Task<bool> RecordDecisionAsync(int pairId, DecisionInput input, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -223,7 +208,6 @@ public class CatalogueReviewService(
         }
         catch (DbUpdateConcurrencyException)
         {
-            // Another decision was saved between loading the pair and saving this one.
             throw new ConcurrencyConflictException(StaleDecisionMessage);
         }
 

@@ -1,18 +1,5 @@
 namespace MediGuard.Detection;
 
-/// <summary>
-/// Chooses which pairs in a catalogue are worth comparing in full. Comparing every
-/// pair grows with the square of the catalogue size, so pairs are only considered
-/// when they share a cheap "block" key: the same first letter, the same first sound,
-/// or at least two character bigrams.
-/// </summary>
-/// <remarks>
-/// Blocking trades a small loss of recall for speed: two names that share no
-/// starting letter or sound and fewer than two bigrams are never compared. On the
-/// published-pair benchmark the only pairs it skips score 0.43, far below either
-/// cut-off (docs/detection-evaluation.md). The index is read-only once built, so
-/// several threads can query it at the same time.
-/// </remarks>
 internal sealed class CandidateBlocking
 {
     private const int MinimumSharedBigrams = 2;
@@ -61,7 +48,6 @@ internal sealed class CandidateBlocking
 
         foreach (var (j, shared) in sharedBigramCounts)
         {
-            // Very short names have fewer than two bigrams; one shared is all they can offer.
             var required = Math.Min(MinimumSharedBigrams, Math.Min(_bigramsByName[i].Count, _bigramsByName[j].Count));
             if (shared >= required)
                 candidates.Add(j);

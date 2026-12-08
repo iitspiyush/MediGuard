@@ -7,10 +7,6 @@ using Microsoft.Extensions.Options;
 
 namespace MediGuard.Infrastructure.Identity;
 
-/// <summary>
-/// Adds the user's display name and organisation to their sign-in claims, so data isolation and
-/// organisation-type policies work without a database lookup on every request.
-/// </summary>
 public class MediGuardClaimsPrincipalFactory(
     UserManager<ApplicationUser> userManager,
     RoleManager<IdentityRole> roleManager,

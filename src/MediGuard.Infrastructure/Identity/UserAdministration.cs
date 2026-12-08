@@ -11,7 +11,6 @@ public sealed record UserSummary(
 
 public sealed record NewUser(string Email, string DisplayName, string Password, int OrganisationId, string Role);
 
-/// <summary>Platform administrators' management of organisation user accounts.</summary>
 public class UserAdministration(
     UserManager<ApplicationUser> userManager, MediGuardDbContext db, ICurrentUser currentUser, AuditLog audit)
 {
@@ -42,7 +41,6 @@ public class UserAdministration(
             .ToList();
     }
 
-    /// <summary>Creates the account, its role and the audit entry together, or none of them.</summary>
     public async Task<string> CreateAsync(NewUser input, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
@@ -73,10 +71,6 @@ public class UserAdministration(
         return user.Id;
     }
 
-    /// <summary>
-    /// Disables or re-enables sign-in. Disabling also changes the security stamp, so existing
-    /// browser sessions end at their next validation (within five minutes).
-    /// </summary>
     public async Task<bool> SetDisabledAsync(string userId, bool disabled, CancellationToken cancellationToken = default)
     {
         RequireAdministrator();

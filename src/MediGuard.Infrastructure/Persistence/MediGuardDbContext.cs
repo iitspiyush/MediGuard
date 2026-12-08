@@ -20,22 +20,19 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
     public DbSet<LasaPair> LasaPairs => Set<LasaPair>();
     public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
 
-    // Read by the query filters below. EF evaluates it per query, so each request
-    // only ever sees its own organisation's private data.
+
     private int? CurrentOrganisationId => currentUser.OrganisationId;
 
     public bool IsUniqueConstraintViolation(DbUpdateException exception) =>
         exception.InnerException switch
         {
             SqlException sql => sql.Number is 2601 or 2627,
-            // SQLite (used by the tests) is matched by name so Infrastructure need not reference it.
             { } inner when inner.GetType().Name == "SqliteException" => inner.Message.Contains("UNIQUE", StringComparison.Ordinal),
             _ => false
         };
 
     public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken = default)
     {
-        // Retrying execution strategies require user transactions to run inside the strategy.
         var strategy = Database.CreateExecutionStrategy();
         return strategy.ExecuteAsync(async token =>
         {
@@ -89,10 +86,7 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
             entity.Property(m => m.Manufacturer).HasMaxLength(Medicine.ManufacturerMaxLength);
             entity.Property(m => m.SourceCode).HasMaxLength(Medicine.SourceCodeMaxLength);
             entity.Property(m => m.SourceDescription).HasMaxLength(Medicine.SourceDescriptionMaxLength);
-            // One entry per product and form for medicines entered in MediGuard. SQL Server treats
-            // NULLs as equal in unique indexes, so this also covers the reference catalogue and missing
-            // forms. Medicines from a source dictionary are excluded: the source lists one brand in
-            // several strengths, and the same name from several suppliers, as separate products.
+
             entity.HasIndex(m => new { m.OrganisationId, m.BrandName, m.DosageForm }).IsUnique().HasFilter("[SourceCode] IS NULL");
             // Each source record is loaded once.
             entity.HasIndex(m => m.SourceCode).IsUnique().HasFilter("[SourceCode] IS NOT NULL");
@@ -103,7 +97,6 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
             entity.HasMany(m => m.Ingredients).WithOne().HasForeignKey(i => i.MedicineId).OnDelete(DeleteBehavior.Cascade);
             entity.Navigation(m => m.Ingredients).HasField("_ingredients");
 
-            // Reference medicines (no organisation) are shared; private catalogues are not.
             entity.HasQueryFilter(m => m.OrganisationId == null || m.OrganisationId == CurrentOrganisationId);
         });
 
@@ -206,7 +199,6 @@ public class MediGuardDbContext(DbContextOptions<MediGuardDbContext> options, IC
 
     private static void ConfigureAudit(ModelBuilder builder)
     {
-        // Not filtered by organisation: only platform administrators can read the audit log.
         builder.Entity<AuditEntry>(entity =>
         {
             entity.Property(a => a.UserId).HasMaxLength(450);

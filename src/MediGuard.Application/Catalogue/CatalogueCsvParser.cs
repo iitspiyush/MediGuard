@@ -8,11 +8,6 @@ public sealed record CatalogueRow(int LineNumber, string BrandName, string? Dosa
 
 public sealed record CatalogueParseResult(IReadOnlyList<CatalogueRow> Rows, IReadOnlyList<string> Problems);
 
-/// <summary>
-/// Reads a medicine catalogue CSV with the columns BrandName, Ingredients and optionally
-/// DosageForm and Manufacturer. Ingredients are separated by "+" or ";", each optionally
-/// followed by a strength: "Amoxicillin 500 mg + Clavulanic Acid 125 mg".
-/// </summary>
 public static partial class CatalogueCsvParser
 {
     public const int MaxRows = 5000;
@@ -105,7 +100,6 @@ public static partial class CatalogueCsvParser
     private static string? Field(IReadOnlyList<string> fields, int index) =>
         index >= 0 && index < fields.Count && !string.IsNullOrWhiteSpace(fields[index]) ? fields[index].Trim() : null;
 
-    /// <summary>Splits one CSV line, honouring double-quoted fields and "" escapes. Null if a quote is left open.</summary>
     private static List<string>? SplitLine(string line)
     {
         var fields = new List<string>();

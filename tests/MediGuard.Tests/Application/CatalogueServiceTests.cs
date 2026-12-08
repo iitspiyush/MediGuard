@@ -37,6 +37,17 @@ public class CatalogueServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task The_active_count_leaves_out_withdrawn_medicines()
+    {
+        await _harness.ImportAsync(_harness.Admin, "BrandName,Ingredients\nDolo 650,Paracetamol 650 mg\nCalpol 500,Paracetamol 500 mg\n");
+        var page = await _harness.Catalogue(_harness.Admin).SearchAsync(CatalogueScope.Reference, null, 1, 20, _ct);
+        Assert.True(await _harness.Catalogue(_harness.Admin).SetWithdrawnAsync(page.Items[0].Id, true, _ct));
+
+        Assert.Equal(1, await _harness.Catalogue(_harness.Acme).CountActiveAsync(CatalogueScope.Reference, _ct));
+        Assert.Equal(2, (await _harness.Catalogue(_harness.Acme).SearchAsync(CatalogueScope.Reference, null, 1, 20, _ct)).TotalCount);
+    }
+
+    [Fact]
     public async Task A_hospital_catalogue_is_private_to_that_hospital()
     {
         await _harness.ImportAsync(_harness.City, "BrandName,Ingredients\nLosar 50,Losartan 50 mg\n");

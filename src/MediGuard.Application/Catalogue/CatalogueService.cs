@@ -6,10 +6,8 @@ namespace MediGuard.Application.Catalogue;
 
 public enum CatalogueScope
 {
-    /// <summary>The shared reference catalogue that proposed brand names are screened against.</summary>
     Reference,
 
-    /// <summary>The caller's own organisation catalogue (a hospital formulary).</summary>
     Organisation
 }
 
@@ -82,7 +80,9 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
         return new PagedResult<MedicineSummary>(items, page, pageSize, total);
     }
 
-    /// <summary>Null when the medicine does not exist or belongs to another organisation.</summary>
+    public Task<int> CountActiveAsync(CatalogueScope scope, CancellationToken cancellationToken = default) =>
+        InScope(scope).CountAsync(m => m.WithdrawnAt == null, cancellationToken);
+
     public async Task<MedicineDetails?> GetAsync(int id, CancellationToken cancellationToken = default)
     {
         var medicine = await db.Medicines
@@ -150,10 +150,7 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
         return medicine.Id;
     }
 
-    /// <summary>
-    /// Withdraws a medicine from (or restores it to) the caller's editable catalogue.
-    /// Returns false when it does not exist or is not in a catalogue the caller can edit.
-    /// </summary>
+
     public async Task<bool> SetWithdrawnAsync(int id, bool withdrawn, CancellationToken cancellationToken = default)
     {
         var organisationId = await TargetOrganisationAsync(cancellationToken);
@@ -175,10 +172,7 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
         return true;
     }
 
-    /// <summary>
-    /// Imports a catalogue CSV into the caller's catalogue (or the reference catalogue for
-    /// administrators). Valid rows are imported; invalid or duplicate rows are reported.
-    /// </summary>
+
     public async Task<ImportSummary> ImportCsvAsync(Stream csv, string fileName, string sourceName, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(csv);
@@ -191,13 +185,11 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
         var parsed = await CatalogueCsvParser.ParseAsync(reader, cancellationToken);
         var problems = parsed.Problems.ToList();
 
-        // A file that cannot be read at all (empty, wrong header) is rejected rather than
-        // recorded as an import batch of nothing.
+
         var fileProblem = problems.FirstOrDefault(p => !p.StartsWith("Line ", StringComparison.Ordinal) && !p.StartsWith("Only the first", StringComparison.Ordinal));
         if (parsed.Rows.Count == 0 && fileProblem is not null)
             throw new RequestValidationException(fileProblem);
 
-        // Skip rows already in the catalogue or repeated within the file.
         var existing = await InScope(organisationId is null ? CatalogueScope.Reference : CatalogueScope.Organisation)
             .Select(m => new { m.BrandName, m.DosageForm })
             .ToListAsync(cancellationToken);
@@ -258,10 +250,7 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
             : db.Medicines.AsNoTracking().Where(_ => false)
     };
 
-    /// <summary>
-    /// Administrators maintain the reference catalogue; hospital pharmacists maintain their
-    /// own. Pharmaceutical companies screen against the reference catalogue but do not edit it.
-    /// </summary>
+
     private async Task<int?> TargetOrganisationAsync(CancellationToken cancellationToken)
     {
         if (currentUser.IsInRole(Roles.Administrator))
@@ -285,8 +274,7 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
             .FirstOrDefault();
     }
 
-    // The duplicate checks above cannot see a concurrent request that is adding the same
-    // product or ingredient; the unique indexes catch that, and the caller is told to retry.
+
     private async Task SaveCatalogueChangeAsync(Func<CancellationToken, Task> work, CancellationToken cancellationToken)
     {
         try
@@ -300,7 +288,6 @@ public class CatalogueService(IApplicationDbContext db, ICurrentUser currentUser
         }
     }
 
-    /// <summary>Finds existing ingredients by canonical name and creates the missing ones.</summary>
     private async Task<Dictionary<string, Ingredient>> ResolveIngredientsAsync(IEnumerable<string> names, CancellationToken cancellationToken)
     {
         var canonicalNames = names.Select(IngredientNames.Canonicalize).Distinct().ToList();

@@ -8,19 +8,6 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 namespace MediGuard.Web.Infrastructure;
-
-/// <summary>
-/// Start-up initialisation for every environment:
-/// <list type="bullet">
-/// <item>applies migrations when <c>Database:MigrateOnStartup</c> is true (on in Development;
-/// production deployments normally apply them as a release step instead);</item>
-/// <item>creates the roles and, when <c>Seed:AdminEmail</c> and <c>Seed:AdminPassword</c> are set,
-/// the first platform administrator (named by the optional <c>Seed:AdminDisplayName</c>);</item>
-/// <item>when <c>Seed:DemoData</c> is true outside Production, demo organisations, users and an
-/// illustrative catalogue.</item>
-/// </list>
-/// Credentials come from configuration (user-secrets or environment variables), never from source code.
-/// </summary>
 public static class DatabaseSeeder
 {
     private const string DemoSource = "MediGuard demo dataset, illustrative and not an official registry";
@@ -31,7 +18,6 @@ public static class DatabaseSeeder
         var provider = scope.ServiceProvider;
         var db = provider.GetRequiredService<MediGuardDbContext>();
 
-        // Migrations target SQL Server; other providers (SQLite in tests) build the schema from the model.
         if (!db.Database.IsSqlServer())
         {
             await db.Database.EnsureCreatedAsync();
@@ -63,7 +49,6 @@ public static class DatabaseSeeder
         if (!seed.GetValue<bool>("DemoData") || admin is null)
             return;
 
-        // Demo accounts share one known password; they must never exist in production.
         if (environment.IsProduction())
         {
             logger.LogWarning("Seed:DemoData is ignored in Production.");
@@ -91,12 +76,7 @@ public static class DatabaseSeeder
         await ImportIfEmptyAsync(options, new SeedUser(pharmacist!.Id, city.Id, Roles.Pharmacist), "city-hospital-catalogue.csv", logger);
     }
 
-    /// <summary>
-    /// The platform administrator is identified by <c>Seed:AdminEmail</c>; <c>Seed:AdminDisplayName</c>
-    /// (optional) is the name shown in the interface and is kept in step with configuration.
-    /// Only the first administrator is created this way: if another administrator already exists,
-    /// changing the configured email does not create a second one.
-    /// </summary>
+
     private static async Task<ApplicationUser?> EnsureAdministratorAsync(
         UserManager<ApplicationUser> userManager, ILogger logger, IConfigurationSection seed)
     {

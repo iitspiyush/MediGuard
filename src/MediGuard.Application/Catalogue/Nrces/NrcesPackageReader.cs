@@ -3,26 +3,13 @@ using System.Text.RegularExpressions;
 
 namespace MediGuard.Application.Catalogue.Nrces;
 
-/// <summary>One active ingredient of an NRCeS product, with its SNOMED CT substance identifier.</summary>
 public sealed record NrcesIngredient(string SubstanceCode, string Name, string? Strength);
 
-/// <summary>
-/// One NRCeS brand record mapped to MediGuard's reference catalogue. <see cref="BrandName"/> is the
-/// product name ("Pantocid"), which is what the detection engine compares; <see cref="Description"/>
-/// is the source's full text ("Pantocid 40 mg/vial powder for solution for injection").
-/// </summary>
 public sealed record NrcesMedicine(
     string BrandCode, string Description, string BrandName, string? DosageForm, string? Manufacturer, IReadOnlyList<NrcesIngredient> Ingredients);
 
 public sealed record NrcesPackage(IReadOnlyList<NrcesMedicine> Medicines, int BrandRows, int RejectedRows, IReadOnlyList<string> Problems);
 
-/// <summary>
-/// Reads the NRCeS "Common Drug Codes for India" flat-file package (tab-separated files with a
-/// header row) and maps each brand to a reference medicine. Brands link to ProductMaster (the brand
-/// name), SupplierMaster (the manufacturer) and GenericMaster, which links to SubstanceMaster
-/// (ingredients, "+"-separated) and DrugFormMaster (the dose form). Clinical text, routes and
-/// chemistry columns are not read: name screening does not need them.
-/// </summary>
 public static partial class NrcesPackageReader
 {
     public const string SourceName = "NRCeS Common Drug Codes for India (C-DAC Pune), CC BY 4.0";
@@ -136,15 +123,10 @@ public static partial class NrcesPackageReader
         return new NrcesPackage(medicines, brands.Count, rejected, problems.Summarise());
     }
 
-    /// <summary>
-    /// The strength written after an ingredient in a generic name, e.g. "Aceclofenac 100 mg and
-    /// acetaminophen 325 mg oral tablet" gives "325 mg" for Acetaminophen. Salt names are often
-    /// written in brackets after the base name ("Piperacillin (as piperacillin sodium) 3 g").
-    /// </summary>
+
     internal static string? StrengthIn(string genericName, string substance)
     {
-        // A name can appear more than once ("Ceftazidime anhydrous (as ceftazidime) 1 g"); the
-        // first mention followed by a strength wins.
+
         foreach (var name in new[] { substance, substance.Split(' ')[0] }.Distinct())
         {
             foreach (var at in WordIndexes(genericName, name))
@@ -157,7 +139,6 @@ public static partial class NrcesPackageReader
         return null;
     }
 
-    /// <summary>For one-ingredient products: the text between the product name and the dose form, e.g. "40 mg/vial".</summary>
     private static string? StrengthFromDescription(string description, string brandName, string? formPhrase)
     {
         var body = formPhrase is null ? description : description[..^(formPhrase.Length + 1)];
@@ -201,10 +182,7 @@ public static partial class NrcesPackageReader
         public string this[int index] => Values[index];
     }
 
-    /// <summary>
-    /// Reads the named columns of a tab-separated file. Rows may have trailing tabs or be short
-    /// (missing trailing fields read as empty); line endings may be LF or CRLF.
-    /// </summary>
+
     private static List<Row> ReadTable(string folder, string fileName, params string[] columns)
     {
         var path = Path.Combine(folder, fileName);
@@ -232,7 +210,6 @@ public static partial class NrcesPackageReader
         return rows;
     }
 
-    /// <summary>Groups problems by kind with a count and a few examples, so a 94,000-row import stays readable.</summary>
     private sealed class ProblemLog
     {
         private readonly Dictionary<string, (int Count, List<string> Examples)> _byKind = [];

@@ -48,11 +48,7 @@ public sealed record ScreeningDecisionItem(DateTime DecidedAt, string DecidedBy,
 /// <param name="ExpectedVersion">The match version the decision was made from; a mismatch means someone decided it since.</param>
 public sealed record ScreeningDecisionInput(MatchAssessment Outcome, string? Comment, Guid? ExpectedVersion = null);
 
-/// <summary>
-/// Workflow 1: a pharmaceutical company screens a proposed brand name against the
-/// reference catalogue, receives an explainable similarity report and records its
-/// assessment of every listed match.
-/// </summary>
+
 public class ScreeningService(
     IApplicationDbContext db, ICurrentUser currentUser, LasaDetector detector, DetectionOptions options, AuditLog audit, IUserDirectory users)
 {

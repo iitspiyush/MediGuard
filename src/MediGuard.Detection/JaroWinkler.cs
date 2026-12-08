@@ -1,16 +1,11 @@
 namespace MediGuard.Detection;
 
-/// <summary>
-/// Jaro similarity with Winkler's prefix adjustment. Names that share their
-/// opening letters score higher, which suits medicine names: the start of a
-/// word is what readers and listeners rely on most.
-/// </summary>
+
 public static class JaroWinkler
 {
     private const double PrefixScale = 0.1;
     private const int MaxPrefixLength = 4;
 
-    // Winkler only applied the prefix boost to pairs that were already fairly similar.
     private const double BoostThreshold = 0.7;
 
     public static double Similarity(string first, string second)
@@ -31,7 +26,6 @@ public static class JaroWinkler
         if (first.Length == 0 && second.Length == 0) return 1.0;
         if (first.Length == 0 || second.Length == 0) return 0.0;
 
-        // Characters only count as matching if they appear within this distance of each other.
         var matchWindow = Math.Max(0, Math.Max(first.Length, second.Length) / 2 - 1);
 
         var firstMatched = new bool[first.Length];
@@ -58,7 +52,6 @@ public static class JaroWinkler
         if (matches == 0)
             return 0.0;
 
-        // Walk both sets of matched characters in order; each mismatch is half a transposition.
         var outOfOrder = 0;
         var k = 0;
         for (var i = 0; i < first.Length; i++)

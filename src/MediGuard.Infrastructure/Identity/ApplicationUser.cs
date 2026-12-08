@@ -9,7 +9,6 @@ public class ApplicationUser : IdentityUser
 
     public string DisplayName { get; set; } = "";
 
-    /// <summary>Null only for platform administrators, who belong to no organisation.</summary>
     public int? OrganisationId { get; set; }
     public Organisation? Organisation { get; set; }
 }

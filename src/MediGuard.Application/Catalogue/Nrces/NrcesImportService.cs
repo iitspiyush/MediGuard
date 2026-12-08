@@ -18,13 +18,6 @@ public sealed record NrcesImportResult(
     int NewIngredients,
     IReadOnlyList<string> Problems);
 
-/// <summary>
-/// Loads an NRCeS package into the shared reference catalogue. Records are matched on their NRCeS
-/// brand identifier, so the import can be re-run with a newer package: new brands are added, changed
-/// ones updated, and brands no longer in the package withdrawn. Nothing is deleted, because past
-/// screening results refer to reference medicines. Reference medicines that were not loaded from a
-/// source dictionary (the illustrative demo entries) are withdrawn the same way.
-/// </summary>
 public class NrcesImportService(IApplicationDbContext db, ICurrentUser currentUser, AuditLog audit)
 {
     private const int ChunkSize = 2000;

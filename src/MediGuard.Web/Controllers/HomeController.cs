@@ -71,6 +71,6 @@ public class HomeController(
     [AllowAnonymous, ActionName("StatusCode")]
     public IActionResult StatusCodePage(int code) => View("StatusCode", code);
 
-    private async Task<int> CountAsync(CatalogueScope scope, CancellationToken cancellationToken) =>
-        (await catalogue.SearchAsync(scope, null, 1, 1, cancellationToken)).TotalCount;
+    private Task<int> CountAsync(CatalogueScope scope, CancellationToken cancellationToken) =>
+        catalogue.CountActiveAsync(scope, cancellationToken);
 }

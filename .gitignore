@@ -485,3 +485,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Local development and AI assistant files
+.claude/
+.idea/
+src/MediGuard.Web/appsettings.Development.json
+presentation/
