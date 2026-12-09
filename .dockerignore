@@ -1,0 +1,16 @@
+.git
+.github
+.vs
+.idea
+.vscode
+**/bin
+**/obj
+**/.vs
+**/.idea
+**/TestResults
+.env
+.env.*
+**/appsettings.Development.json
+**/secrets
+*.user
+*.suo
